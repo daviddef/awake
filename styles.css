@@ -612,12 +612,15 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .hnote.wxnow{flex-wrap:wrap;gap:4px 16px}.hnote.wxnow .wxp{display:inline-flex;align-items:center;gap:6px}
 .greet{margin:10px 0 0;font-size:13.5px}.greet>b{display:block;margin-bottom:2px}
 .greet .gl{margin:2px 0;display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--muted)}.greet .gn{font-weight:700;color:var(--ink)}
-.newsall{margin:22px 0 0}.newsall .nowh{font:700 20px var(--serif);margin:0 0 8px}
-.newslist{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 22px}
-.newslist .ng h3{font:700 14px var(--sans);margin:0 0 4px}
-.newslist .nlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.newslist .nlist li{display:grid;gap:1px}.newslist .nlist a{color:var(--ink);font-weight:600;line-height:1.3}
-.newslist .nsrc{font-size:12px;color:var(--muted)}
+.newsall{margin:14px 0 0;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.newsall .nowh{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.newslist{display:grid;gap:6px}
+.nrow{display:flex;gap:10px;align-items:baseline;min-width:0}
+.nrow .np{flex:none;width:96px;font:700 12px var(--sans);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nrow a{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13.5px;color:var(--ink);text-decoration:none}
+.nrow a:hover{text-decoration:underline}
+.nrow .nsrc{flex:none;font-size:11.5px;color:var(--muted)}
+@media (max-width:560px){.nrow{flex-wrap:wrap;gap:0 10px}.nrow .np{width:auto}.nrow a{flex-basis:100%;order:3;white-space:normal}}
 
 /* map pins as mini cards: name and temperature on top, the time under it, then the zone and the day, instead of one long pill */
 .pin .lab{display:grid;grid-template-columns:auto max-content auto;width:max-content;grid-template-areas:"mood nm wx" "mood tm tm" "mood zn dd";align-items:center;column-gap:7px;row-gap:1px;padding:6px 9px 6px 6px;border-radius:12px;line-height:1.15;max-width:178px}
@@ -752,3 +755,13 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .legend .lg .sw{flex:none;margin:0}
 .foot .legend{margin:0 0 10px;font-size:12px}
 .vmeet.first .lbl{top:3px;left:auto;right:6px;transform:none;z-index:2}
+.vmeet .lbl{top:2px;left:auto;right:6px;transform:none;z-index:2}
+
+/* columns view: an hour reads as one block, its number centred across its two half hours */
+.vc>span:not(.ri){display:block;width:100%;text-align:center;pointer-events:none}
+.vc.h1{border-bottom-color:transparent}
+.vc.h1>span:not(.ri){position:absolute;left:0;right:0;top:0;height:calc(var(--vr)*2);display:grid;place-items:center}
+.vc.day em{position:absolute;left:4px;top:3px;margin:0}
+.vgut .vc>span:not(.ri){text-align:center}
+.vc.h1>span:not(.ri){z-index:1}.vc.h1 .ri{z-index:1}
+.vopt:hover,.vopt:active{transform:translate(-50%,-50%)}.opt.mk:hover{transform:translate(-50%,-50%)}

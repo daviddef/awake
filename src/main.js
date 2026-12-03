@@ -1,24 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=1f2cba09e2";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=1f2cba09e2";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=1f2cba09e2";
-import { API_BASE, SEED_URL } from "./config.js?v=1f2cba09e2";
-import { fetchHeadlines, ago } from "./news.js?v=1f2cba09e2";
-import { greetingsText, greetingsFor } from "./greetings.js?v=1f2cba09e2";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=1f2cba09e2";
-import { parseAsk, splitList } from "./ask.js?v=1f2cba09e2";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=1f2cba09e2";
-import { buildIcs } from "./ics.js?v=1f2cba09e2";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=1f2cba09e2";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=1f2cba09e2";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=1f2cba09e2";
-import { saveLast, readLast } from "./last.js?v=1f2cba09e2";
-import { sheetFor } from "./zonesheet.js?v=1f2cba09e2";
-import { createMap } from "./map.js?v=1f2cba09e2";
-import { pinPoint } from "./geo.js?v=1f2cba09e2";
-import { sunTimes } from "./sun.js?v=1f2cba09e2";
-import { icon, moodOf } from "./icons.js?v=1f2cba09e2";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=1f2cba09e2";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=1f2cba09e2";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=0c7c5fc5b0";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=0c7c5fc5b0";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=0c7c5fc5b0";
+import { API_BASE, SEED_URL } from "./config.js?v=0c7c5fc5b0";
+import { fetchHeadlines, ago } from "./news.js?v=0c7c5fc5b0";
+import { greetingsText, greetingsFor } from "./greetings.js?v=0c7c5fc5b0";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=0c7c5fc5b0";
+import { parseAsk, splitList } from "./ask.js?v=0c7c5fc5b0";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=0c7c5fc5b0";
+import { buildIcs } from "./ics.js?v=0c7c5fc5b0";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=0c7c5fc5b0";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=0c7c5fc5b0";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=0c7c5fc5b0";
+import { saveLast, readLast } from "./last.js?v=0c7c5fc5b0";
+import { sheetFor } from "./zonesheet.js?v=0c7c5fc5b0";
+import { createMap } from "./map.js?v=0c7c5fc5b0";
+import { pinPoint } from "./geo.js?v=0c7c5fc5b0";
+import { sunTimes } from "./sun.js?v=0c7c5fc5b0";
+import { icon, moodOf } from "./icons.js?v=0c7c5fc5b0";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=0c7c5fc5b0";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=0c7c5fc5b0";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -48,13 +48,14 @@ let onlyOk = false; try { onlyOk = localStorage.getItem("awake-ok") === "1"; } c
 let SM = { list: Array.from({ length: SLOTS }, (_, i) => i), pos: Array.from({ length: SLOTS }, (_, i) => i), n: SLOTS, on: false, none: false };
 function slotMap() {
   const all = Array.from({ length: SLOTS }, (_, i) => i);
-  let list = all, none = false;
+  let list = all, none = false, relaxed = false;
   if (onlyOk && state.places.length && state.startMs != null) {
-    const ds = dayStart(), ok = all.filter(i => state.places.every(p => tierAt(p.timeZone, ds + i * STEP, bands()) <= 1));
-    if (ok.length) list = ok; else none = true;
+    // The hardest hour anyone has at each half hour. If none is reasonable for everyone (3 or more places far apart), keep the least bad ones.
+    const ds = dayStart(), w = all.map(i => Math.max(...state.places.map(p => tierAt(p.timeZone, ds + i * STEP, bands())))), m = Math.min(...w), lim = Math.max(1, m);
+    if (m >= 3) none = true; else { list = all.filter(i => w[i] <= lim); relaxed = m > 1; }
   }
   const pos = new Array(SLOTS).fill(-1); list.forEach((sl, k) => { pos[sl] = k; });
-  SM = { list, pos, n: list.length, on: onlyOk && !none, none: onlyOk && none };
+  SM = { list, pos, n: list.length, on: onlyOk && !none, none: onlyOk && none, relaxed };
   return SM;
 }
 const nearV = i => { if (SM.pos[i] >= 0) return SM.pos[i]; let b = 0, d = Infinity; SM.list.forEach((sl, k) => { const dd = Math.abs(sl - i); if (dd < d) { d = dd; b = k; } }); return b; };
@@ -100,11 +101,11 @@ function renderNewsAll() {
   const box = $("newsall"), list = $("newslist"); if (!box || !list) return;
   const groups = state.places.map(p => ({ p, items: newsFor(p) })).filter(g => g.items.length);
   box.hidden = !groups.length; list.replaceChildren();
-  for (const { p, items } of groups) {
-    const g = el("div", "ng"); g.append(el("h3", "", p.name + (p.country ? ` · ${p.country}` : "")));
-    const ul = el("ul", "nlist");
-    for (const it of items) { const li = el("li"), a = el("a", "", it.title); a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer"; li.append(a, el("span", "nsrc", [it.section ? `${it.source} · ${it.section}` : it.source, ago(it.published)].filter(Boolean).join(" · "))); ul.append(li); }
-    g.append(ul); list.append(g);
+  for (const { p, items } of groups) {                        // one line a place: the newest headline
+    const it = items[0], row = el("div", "nrow"), a = el("a", "", it.title);
+    a.href = it.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+    row.append(el("span", "np", p.name), a, el("span", "nsrc", [it.source, ago(it.published)].filter(Boolean).join(" · ")));
+    list.append(row);
   }
 }
 function ensureNews() {
@@ -147,7 +148,8 @@ function renderBoard() {
   if (!state.places.length) { board.append(el("p", "empty-board", "Add a place to begin.")); return; }
   sortEastToWest();
   const ds = dayStart(), anchorTz = anchor();
-  slotMap(); $("oknote").hidden = !SM.none;
+  slotMap(); $("oknote").hidden = !(SM.none || SM.relaxed);
+  $("oknote").textContent = SM.none ? "Someone is asleep at every hour, so every hour is shown." : "No hour is fully reasonable for everyone, so these are the least bad: someone is up very early or late.";
   if (SM.on && SM.pos[slotIndex()] < 0) { state.live = false; syncLive(); state.startMs = ds + SM.list[nearV(slotIndex())] * STEP; }   // the meeting must sit on a shown hour
   const shown = i => SM.pos[i] >= 0, gapAt = i => i > 0 && shown(i) && !shown(i - 1) && SM.pos[i] > 0;
   const names = el("div", "names"), tracks = el("div", "tracks");
@@ -277,9 +279,15 @@ function renderVBoard() {
   const body = el("div", "vbody");
   const cols = el("div", "vcols");
   const gut = el("div", "vcol vgut"), gapAt = i => i > 0 && SM.pos[i] > 0 && SM.pos[i - 1] < 0;
-  for (const i of SM.list) { const c = el("div", "vc"); if (gapAt(i)) c.classList.add("gap"); if (i % 2 === 0) c.append(el("span", "", clock(tz0, ds + i * STEP))); gut.append(c); }
+  for (const i of SM.list) { const c = el("div", "vc"); if (gapAt(i)) c.classList.add("gap"); if (i % 2 === 0) { c.append(el("span", "", clock(tz0, ds + i * STEP))); if (SM.pos[i + 1] >= 0) c.classList.add("h1"); } gut.append(c); }
   const ev = el("div", "vcol vevery");
-  for (const i of SM.list) { const sc = windowScore(zs, ds + i * STEP, state.durMin, bands()); const c = el("div", "vc t" + sc.worst); if (gapAt(i)) c.classList.add("gap"); c.title = `${clock(tz0, ds + i * STEP)} ${state.places[0].name}: ${VERDICT[sc.worst]}`; ev.append(c); }
+  const inst = j => Math.max(...state.places.map(p => tierAt(p.timeZone, ds + j * STEP, bands())));   // the hardest hour anyone has at this half hour
+  for (const i of SM.list) {
+    const a = i - (i % 2), whole = SM.pos[a] >= 0 && SM.pos[a + 1] >= 0;                          // an hour is one colour: the hardest moment anyone has in it
+    const t = whole ? Math.max(inst(a), inst(a + 1)) : inst(i), c = el("div", "vc t" + t);
+    if (gapAt(i)) c.classList.add("gap"); if (i % 2 === 0 && SM.pos[i + 1] >= 0) c.classList.add("h1");
+    c.title = `${clock(tz0, ds + a * STEP)} ${state.places[0].name}: ${VERDICT[t]}`; ev.append(c);
+  }
   const best = bestStarts(zs, ds, state.durMin, 3, bestOpts()).filter(b => SM.pos[b.i] >= 0);
   best.forEach((b, r) => {
     const sc = windowScore(zs, b.startMs, state.durMin, bands()), btn = el("button", "opt t" + sc.worst + " vopt"); btn.type = "button"; btn.dataset.start = String(b.startMs);
@@ -296,7 +304,7 @@ function renderVBoard() {
     for (const i of SM.list) {
       const ms = ds + i * STEP, pr = partsAt(p.timeZone, ms), mm = pr.h * 60 + pr.mi, c = el("div", "vc t" + tierOfMinute(mm, bands()));
       if (gapAt(i)) c.classList.add("gap");
-      if (pr.mi === 0) c.append(el("span", "", String(pr.h)));
+      if (pr.mi === 0) { c.append(el("span", "", String(pr.h))); if (SM.pos[i + 1] >= 0) c.classList.add("h1"); }   // an hour is one block: its number sits in the middle of the two half hours
       if (pr.h === 0 && pr.mi === 0) { c.classList.add("day"); c.append(el("em", "", pr.dow)); }
       for (const { mark, first } of marksAt(mm)) {
         c.classList.add("rw", "rw-" + mark.id);
