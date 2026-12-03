@@ -1,22 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=0b61997cfe";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=0b61997cfe";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=0b61997cfe";
-import { API_BASE, SEED_URL } from "./config.js?v=0b61997cfe";
-import { fetchHeadlines, ago } from "./news.js?v=0b61997cfe";
-import { parseAsk, splitList } from "./ask.js?v=0b61997cfe";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=0b61997cfe";
-import { buildIcs } from "./ics.js?v=0b61997cfe";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=0b61997cfe";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=0b61997cfe";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=0b61997cfe";
-import { saveLast, readLast } from "./last.js?v=0b61997cfe";
-import { sheetFor, sayLine } from "./zonesheet.js?v=0b61997cfe";
-import { createMap } from "./map.js?v=0b61997cfe";
-import { pinPoint } from "./geo.js?v=0b61997cfe";
-import { sunTimes } from "./sun.js?v=0b61997cfe";
-import { icon, moodOf } from "./icons.js?v=0b61997cfe";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=0b61997cfe";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=0b61997cfe";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=57d7bd379f";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=57d7bd379f";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=57d7bd379f";
+import { API_BASE, SEED_URL } from "./config.js?v=57d7bd379f";
+import { fetchHeadlines, ago } from "./news.js?v=57d7bd379f";
+import { greetingsText } from "./greetings.js?v=57d7bd379f";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=57d7bd379f";
+import { parseAsk, splitList } from "./ask.js?v=57d7bd379f";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=57d7bd379f";
+import { buildIcs } from "./ics.js?v=57d7bd379f";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=57d7bd379f";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=57d7bd379f";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=57d7bd379f";
+import { saveLast, readLast } from "./last.js?v=57d7bd379f";
+import { sheetFor, sayLine } from "./zonesheet.js?v=57d7bd379f";
+import { createMap } from "./map.js?v=57d7bd379f";
+import { pinPoint } from "./geo.js?v=57d7bd379f";
+import { sunTimes } from "./sun.js?v=57d7bd379f";
+import { icon, moodOf } from "./icons.js?v=57d7bd379f";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=57d7bd379f";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=57d7bd379f";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -86,45 +88,18 @@ function ensureNews() {
   }
 }
 
-/* ---------- the clocks: what time it is right now in each place, on old-school black and white faces ---------- */
-const SVGNS = "http://www.w3.org/2000/svg";
-const svgEl = (tag, attrs) => { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
-function clockFace(p, idx) {
-  const fig = el("figure", "nowclk"), svg = svgEl("svg", { viewBox: "0 0 100 100", class: "face", role: "img" });
-  svg.append(svgEl("circle", { cx: 50, cy: 50, r: 47, class: "rim" }));
-  for (let i = 0; i < 60; i++) {
-    const a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? 38 : 42.5, r2 = 45;
-    svg.append(svgEl("line", { x1: 50 + r1 * Math.sin(a), y1: 50 - r1 * Math.cos(a), x2: 50 + r2 * Math.sin(a), y2: 50 - r2 * Math.cos(a), class: big ? "tk b" : "tk" }));
+/* ---------- weather: Open-Meteo's hourly forecast, one request per place, shown for the hour of the meeting ---------- */
+const wxDocs = new Map();                                    // "lat,lon" -> forecast | null (asked, nothing came back)
+function wxKey(p) { const pt = pinPoint(p, seed); return pt ? { pt, key: `${Math.round(pt.lat * 100)},${Math.round(pt.lon * 100)}` } : null; }
+function ensureWeather() {
+  for (const p of state.places) {
+    const k = wxKey(p); if (!k || wxDocs.has(k.key)) continue;
+    wxDocs.set(k.key, null);
+    fetchWeather(k.pt).then(w => { if (w) { wxDocs.set(k.key, w); renderMeet(); } });
   }
-  for (const [n, x, y] of [["12", 50, 29], ["3", 71, 53.5], ["6", 50, 78], ["9", 29, 53.5]]) { const t = svgEl("text", { x, y, class: "nm", "text-anchor": "middle" }); t.textContent = n; svg.append(t); }
-  const hand = (cls, x2, y2) => { const g = svgEl("g", { class: cls }); g.append(svgEl("line", { x1: 50, y1: 50 + (cls === "sc" ? 10 : 0), x2, y2 })); svg.append(g); return g; };
-  hand("hr", 50, 29); hand("mn", 50, 14); hand("sc", 50, 10);
-  svg.append(svgEl("circle", { cx: 50, cy: 50, r: 2.6, class: "pin" }));
-  const cap = el("figcaption"); cap.append(el("b", "cn", p.name), el("span", "cd"), el("span", "cr"));
-  fig.append(svg, cap); fig.dataset.i = idx;
-  return fig;
 }
-function renderClocks() {
-  const box = $("nowstrip"); if (!box) return;
-  box.replaceChildren(...state.places.map(clockFace));
-  $("nowwrap").hidden = !state.places.length;
-  tickClocks();
-}
-function tickClocks() {
-  const box = $("nowstrip"); if (!box || !state.places.length) return;
-  const now = Date.now(), sec = new Date(now).getSeconds(), tz0 = state.places[0].timeZone;
-  [...box.children].forEach((fig, i) => {
-    const p = state.places[i]; if (!p) return;
-    const pr = partsAt(p.timeZone, now), rot = (cls, deg) => fig.querySelector("." + cls).setAttribute("transform", `rotate(${deg} 50 50)`);
-    rot("hr", ((pr.h % 12) + pr.mi / 60) * 30); rot("mn", (pr.mi + sec / 60) * 6); rot("sc", sec * 6);
-    const sh = dayShift(p.timeZone, tz0, now), diff = i === 0 ? 0 : relation(p.timeZone, tz0, state.places[0].name, now).diffMin;
-    const hrs = Math.abs(diff) / 60, hs = (Number.isInteger(hrs) ? String(hrs) : hrs.toFixed(1)) + " h";
-    fig.querySelector(".cd").textContent = `${clock(p.timeZone, now)}${sh ? " · " + (sh > 0 ? "tomorrow" : "yesterday") : ""}`;
-    fig.querySelector(".cr").textContent = i === 0 ? (state.me ? "you" : "reference") : diff === 0 ? "same time" : (diff > 0 ? "+" : "−") + hs;
-    fig.title = `${p.name}: ${clock(p.timeZone, now)} now${i === 0 ? "" : ", " + relation(p.timeZone, tz0, state.places[0].name, now).text}`;
-    fig.querySelector("svg").setAttribute("aria-label", fig.title);
-  });
-}
+const weatherFor = (p, ms) => { const k = wxKey(p); return k ? weatherAt(wxDocs.get(k.key), ms) : null; };
+
 
 /* ---------- the timeline ---------- */
 /** The first place stays first (it is "me" or the reference clock the day is counted in); the rest run from east to west by their
@@ -193,7 +168,6 @@ function renderBoard() {
   if (now >= ds && now < ds + SLOTS * STEP) { const n = el("div", "now"); n.title = "Now"; n.style.left = ((now - ds) / (SLOTS * STEP) * 100) + "%"; tracks.append(n); }
 
   board.append(names, tracks);
-  renderClocks();
   $("addme").hidden = state.me;
   wireTracks(tracks, meet);
   renderMeet();
@@ -417,7 +391,7 @@ $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) $("shee
 
 /* ---------- the meeting: frame, per-place clocks, share link ---------- */
 function renderMeet() {
-  ensureHolidays(); ensureNews();
+  ensureHolidays(); ensureNews(); ensureWeather();
   syncMap(); queueSaveLast();
   if (!state.places.length) { $("when").replaceChildren(); $("best").replaceChildren(); return; }
   const ds = dayStart(), i = slotIndex(), tz0 = anchor(), startMs = state.startMs, endMs = startMs + state.durMin * 60000;
@@ -446,6 +420,14 @@ function renderMeet() {
     if (rsh) ltx.append(" ", dayChip(rsh, true));
     lt.title = `${p.name}: ${rel}`;
     const nm = w.querySelector(".nm"); let tag = nm.querySelector(".hol");
+    const wx = weatherFor(p, startMs); let wxe = nm.querySelector(".wx");
+    if (wx) {
+      if (!wxe) { wxe = el("span", "wx"); wxe.append(el("i"), el("b")); nm.append(wxe); }
+      const pt = pinPoint(p, seed), want = "wx-" + wx.icon;
+      if (wxe.dataset.ic !== wx.icon) { wxe.dataset.ic = wx.icon; wxe.querySelector("i").replaceChildren(icon(wx.icon)); }
+      wxe.querySelector("b").textContent = `${wx.temp}°`; wxe.classList.toggle("wet", wx.pop != null && wx.pop >= 50 || wx.icon === "rain" || wx.icon === "storm");
+      wxe.title = `${weatherWords(wx)} at ${clock(p.timeZone, wx.hourMs)} there${pt && pt.approx ? " (near the middle of its zone, not this exact spot)" : ""}. Forecast: Open-Meteo`;
+    } else if (wxe) wxe.remove();
     let nw = nm.querySelector(".nw"); const hasNews = newsFor(p).length > 0;
     if (hasNews && !nw) { nw = el("span", "nw"); nw.append(icon("news")); nw.title = "There are headlines for this place: open its card"; nm.append(nw); }
     else if (!hasNews && nw) nw.remove(); const h = holidayFor(idx, startMs);
@@ -457,7 +439,8 @@ function renderMeet() {
   });
 
   const msg = narrativeFor(state.places, startMs, endMs, state.durMin, { holiday: i => { const h = holidayFor(i, startMs); return h && h.level === "n" ? h : null; }, school: i => schoolFor(i, startMs) });
-  $("msg").textContent = msg + "\n\nAll the times on one page: " + location.href;
+  const hi = greetingsText(state.places);
+  $("msg").textContent = msg + (hi ? "\n\n" + hi : "") + "\n\nAll the times on one page: " + location.href;
   renderHowto(startMs);
   renderBest(ds);
   $("day").value = `${dayParts().y}-${pad(dayParts().mo)}-${pad(dayParts().d)}`;
@@ -701,10 +684,17 @@ async function previewAtMe(a, li) {
     if (!z) { const r = await findPlaces(name, { apiBase: API_BASE, seed, limit: 1 }); if (!r.places[0]) return; z = { tz: r.places[0].timeZone }; }
   }
   if (!li.isConnected || picks[0]?.ask !== a) return;
-  const ms = askInstant(a, z, state.durMin), sub = li.querySelector(".sub");
-  if (!sub || (z.tz && z.tz === me)) return;                        // the same zone as mine says nothing new
-  const hhmm = `${String(a.time.h).padStart(2, "0")}:${String(a.time.m).padStart(2, "0")}`;
-  sub.textContent = sub.textContent.replace(" · press Enter", ` · ${clock(me, ms)}, ${fmtDay(me, ms)} at you · press Enter`);
+  const ms = askInstant(a, z, state.durMin);
+  if (z.tz && z.tz === me) return;                        // the same zone as mine says nothing new
+  const sh = dayDiff(me, z, ms), box = el("div", "atme");
+  box.append(el("span", "lbl", "At you"), el("strong", "big", clock(me, ms)), el("span", "dy", fmtDay(me, ms)));
+  if (sh) { const c = el("span", "dw s" + (sh > 0 ? "p" : "m"), sh > 0 ? `+${sh} day` : `−${-sh} day`); c.title = `${sh > 0 ? "Already" : "Still"} ${sh > 0 ? "the next day" : "the day before"} for you, compared with there`; box.append(c); }
+  li.querySelector(".atme")?.remove(); li.append(box);
+}
+/** How many calendar days ahead (+) or behind (−) `tz` is of the zone z at this instant. */
+function dayDiff(tz, z, ms) {
+  const a = partsAt(tz, ms), b = z.tz ? partsAt(z.tz, ms) : (d => ({ y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate() }))(new Date(ms + z.offsetMin * 60000));
+  return Math.round((Date.UTC(a.y, a.mo - 1, a.d) - Date.UTC(b.y, b.mo - 1, b.d)) / 86400000);
 }
 function renderAsk(a) {
   const ul = $("results"); ul.replaceChildren(); picks = [{ ask: a }]; active = 0;
@@ -787,7 +777,7 @@ async function runAsk(a) {
   const src = $("source"), undoBtn = el("button", "linkbtn", "Undo"); undoBtn.type = "button";
   undoBtn.addEventListener("click", () => { state.places = undo.places; state.startMs = undo.startMs; state.durMin = undo.durMin; $("dur").value = String(undo.durMin); state.live = undo.live; syncLive(); setSource(""); renderBoard(); });
   const when = `${fmtDay(tz0, state.startMs)}, ${clock(tz0, state.startMs)} ${state.places[0].name}`;
-  const me = myTz(), atMe = a.time && me && me !== tz0 ? ` (${clock(me, state.startMs)}, ${fmtDay(me, state.startMs)} at you)` : "";
+  const me = myTz(), atMe = a.time && me && me !== tz0 ? ` (${clock(me, state.startMs)}, ${fmtDay(me, state.startMs)} at you${(d => d ? (d > 0 ? `, +${d} day` : `, −${-d} day`) : "")(dayDiff(me, { tz: tz0 }, state.startMs))})` : "";
   src.replaceChildren(document.createTextNode(`${a.time ? "Meeting set to" : "Best fit:"} ${when}${atMe}. ${notes.join(" ")} `));
   if (nsText) src.append(el("span", "nsnote", nsText + " "));          // the namesake note is for a wide screen: on a phone it would cover the map
   src.append(undoBtn);
@@ -967,7 +957,6 @@ $("nowbtn").addEventListener("click", () => {
 });
 /** Each second the corner clock moves; each minute the meeting moves to the new minute and the pins, shadow and lists follow. */
 function tick() {
-  tickClocks();
   if (!state.live || !state.places.length || state.startMs == null) return;
   const s = nowStart();
   if (s !== state.startMs) {

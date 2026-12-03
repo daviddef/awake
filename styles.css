@@ -559,3 +559,18 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
   .edge{width:36px;height:76px}
   .edge-l{left:2px}.edge-r{right:2px}
 }
+
+/* weather on a place's row: a small icon and the temperature for the hour of the meeting */
+.who .nm .wx{display:inline-flex;align-items:center;gap:3px;margin-left:7px;font:600 12px var(--sans,system-ui);color:var(--muted);vertical-align:-2px;white-space:nowrap}
+.who .nm .wx i{display:inline-grid;place-items:center}
+.who .nm .wx .ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.who .nm .wx.wet{color:var(--accent)}
+@media (max-width:560px){.who .nm .wx{margin-left:4px}}
+
+/* the time at the viewer, under a typed plan: big and bold, with +1 day when they are a day ahead */
+#results .atme{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-top:4px}
+#results .atme .lbl{font:600 11px var(--sans,system-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#results .atme .big{font:700 30px/1.05 var(--serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+#results .atme .dy{font:700 17px var(--serif);color:var(--ink)}
+/* the header, and so the burger menu, sits above the map */
+.top{position:relative;z-index:2000}
