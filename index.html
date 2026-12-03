@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="./styles.css?v=f94a93816f">
+<link rel="stylesheet" href="./styles.css?v=d86f5a2f20">
 </head>
 <body>
 <header class="top">
@@ -70,13 +70,17 @@
     <p id="modenote" class="fine modenote"></p>
     <div class="legend" aria-hidden="true">
       <i class="sw t0"></i>working hours <i class="sw t1"></i>early or evening <i class="sw t2"></i>very early or late <i class="sw t3"></i>night
-      <span class="rkkey"><b>1</b>best starts for everyone, in order</span>
+      <span class="dmkey"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M7 9a5 5 0 0 1 10 0v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z"/><path d="M10 4.2V3h4v1.2"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M4 11h16"/><path d="M7 20v-4M17 20v-4"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 3v7a2 2 0 0 0 4 0V3"/><path d="M8 3v18"/><path d="M17 3c-2 1.5-3 4-3 6.5 0 1.8 1 2.5 3 2.5v9"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 19V6"/><path d="M3 15h18v4"/><path d="M21 15v-2.5A2.5 2.5 0 0 0 18.5 10H11v5"/></svg>school drop-off, pick-up, dinner, bedtime (typical hours)</span>
+      <span class="bkey"><i></i>best time for everyone</span>
     </div>
     <div class="scroller"><div id="board" class="board"></div></div>
     <p class="fine">Type a time in any row and every place follows: that is the converter. Or drag the frame, click the timeline, or use ← → on it. Click a place's name or pin for its time in other zones, its country and its flag.</p>
   </section>
 
-
+  <section id="nowwrap" class="nowwrap" aria-label="The time right now" hidden>
+    <h2 class="nowh">Right now</h2>
+    <div id="nowstrip" class="nowstrip"></div>
+  </section>
 
 </main>
 
@@ -151,6 +155,6 @@
           async src="//gc.zgo.at/count.js"></script>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script type="module" src="./src/main.js?v=f94a93816f"></script>
+<script type="module" src="./src/main.js?v=d86f5a2f20"></script>
 </body>
 </html>

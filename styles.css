@@ -407,7 +407,7 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .copyrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
 
 /* the board's name column, tidied: the holiday, school and news marks are small round icons after the name, never words that wrap */
-.names{flex-basis:200px}
+.names{flex-basis:212px}
 .who .nm .hol,.who .nm .sch,.who .nm .nw{display:inline-grid;place-items:center;width:17px;height:17px;padding:0;margin-left:5px;border-radius:50%;vertical-align:-3px;border:0}
 .who .nm .hol{background:#e0a21a;color:#2a1d05}.who .nm .hol.m,.who .nm .hol.r{background:none;color:#b07d10;box-shadow:inset 0 0 0 1.5px #e0a21a;font-weight:inherit}
 .who .nm .sch{background:#2f8f6b;color:#fff}.who .nm .sch[data-l="r"]{background:none;color:#2f8f6b;box-shadow:inset 0 0 0 1.5px #2f8f6b}
@@ -416,7 +416,7 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .who.every{align-content:center;justify-items:start}
 .who.every .lt{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;white-space:nowrap}
 .who.every .nope{font-size:11.5px;font-weight:600;color:var(--t2)}
-@media (max-width:560px){.names{flex-basis:150px}}
+@media (max-width:560px){.names{flex-basis:150px}.who .lt .ltx:has(.dw) .dt{display:none}}
 
 /* the Everyone row, simplified: numbered best starts, a plain verdict, one button to step through them */
 .who.every,.track.every{--rh:70px}
@@ -460,3 +460,92 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .zmenu button:hover{background:var(--panel2)}
 .zmenu button[aria-checked="true"]{border-color:var(--accent);background:var(--panel2)}
 @media (max-width:640px){.zmenu{right:0;top:auto;bottom:calc(100% + 8px)}}
+
+/* school drop-off, pick-up, dinner and bedtime on each place's own clock */
+.cell .ri{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);display:grid;place-items:center;width:15px;height:15px;color:var(--ink);opacity:.85;pointer-events:none}
+.cell .ri .ic{width:15px;height:15px}
+.track.every .cell::after{display:none}
+.dmkey{display:inline-flex;align-items:center;gap:3px;margin-left:10px;white-space:nowrap}.dmkey .ic{width:14px;height:14px}
+
+/* "Everyone" in the serif: its descender was being clipped, so it read "Evervone" */
+.who.every .nm{overflow:visible;line-height:1.3;padding-bottom:2px}
+/* phones: a taller map, a column of buttons down the right, a smaller meeting card, and no long notes over the map */
+@media (max-width:640px){
+  .stage.hasmap .map{height:clamp(440px,74vh,640px)}
+  .stage.hasmap .rail{top:auto;right:10px;bottom:34px;flex-direction:column}
+  .chip{left:10px;bottom:34px;max-width:calc(100% - 68px);padding:7px 11px}
+  .chip b{font-size:15px}.chip span{font-size:11.5px}
+  .nsnote{display:none}
+}
+
+/* the best stretches of the day, shaded down through every row */
+.bestband{position:absolute;bottom:0;z-index:2;pointer-events:none;box-sizing:border-box;border-left:2px dashed var(--t0);border-right:2px dashed var(--t0);background:color-mix(in srgb,var(--t0) 14%,transparent);border-radius:8px}
+.bestband.t1{border-color:var(--t1);background:color-mix(in srgb,var(--t1) 16%,transparent)}
+.track.every .cell.pick .rk{display:none}
+/* phones: brand and buttons on the first row, the meeting controls on the second */
+@media (max-width:640px){
+  .top .brand{order:1}.top .savebtn{order:2;margin-left:auto}.top #theme{order:3}.top .menuwrap{order:4}
+  .top .controls{order:5;flex:0 0 100%;justify-content:space-between;gap:6px 8px}
+}
+
+/* phones: the map is a small strip, not the page. The search box sits above it instead of covering it. */
+@media (max-width:640px){
+  .stage.hasmap{display:flex;flex-direction:column;gap:8px}
+  .stage.hasmap .finder{position:static;order:-1;width:auto;right:auto;left:auto;top:auto}
+  .stage.hasmap .map{height:clamp(210px,32vh,280px)}
+  .stage.hasmap .rail{bottom:10px;right:10px;gap:6px}
+  .rb{width:36px;height:36px}
+  .chip{bottom:10px;left:10px;max-width:calc(100% - 62px)}
+  .edge{top:auto;bottom:calc(clamp(210px,32vh,280px) / 2 - 22px);transform:none;height:52px;width:28px}
+  .stage.hasmap .leaflet-bottom.leaflet-right{display:none}
+}
+
+.bestband.t2{border-color:var(--t2);background:color-mix(in srgb,var(--t2) 12%,transparent)}
+.bkey{display:inline-flex;align-items:center;gap:5px;margin-left:10px;white-space:nowrap}
+.bkey i{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px dashed var(--t0);background:color-mix(in srgb,var(--t0) 14%,transparent);box-sizing:border-box}
+@media (max-width:640px){.edge{top:auto;bottom:calc(clamp(210px,32vh,280px) - 62px);z-index:1300}}   /* the top corners of the map, which starts below the search box */
+
+/* "Right now": black and white analogue clocks, one per place */
+.nowwrap{margin:22px 0 8px}
+.nowh{font:600 17px var(--serif);margin:0 0 10px;color:var(--ink)}
+.nowstrip{display:flex;flex-wrap:wrap;gap:16px 20px}
+.nowclk{margin:0;width:104px;text-align:center}
+.nowclk svg{display:block;width:100%;height:auto}
+.nowclk .rim{fill:#fff;stroke:#111;stroke-width:3}
+.nowclk .tk{stroke:#111;stroke-width:.8}.nowclk .tk.b{stroke-width:2}
+.nowclk .nm{font:700 11px Georgia,"Times New Roman",serif;fill:#111}
+.nowclk .hr line,.nowclk .mn line{stroke:#111;stroke-linecap:round}.nowclk .hr line{stroke-width:4.5}.nowclk .mn line{stroke-width:3}
+.nowclk .sc line{stroke:#111;stroke-width:1.2}
+.nowclk .pin{fill:#111}
+.nowclk figcaption{display:grid;gap:0;margin-top:5px;line-height:1.25}
+.nowclk .cn{font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nowclk .cd{font:600 12.5px var(--serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+.nowclk .cr{font-size:12px;font-weight:700;color:var(--muted)}
+@media (max-width:640px){.nowstrip{gap:14px 10px;justify-content:space-between}.nowclk{width:calc(33.3% - 8px);min-width:92px}}
+
+/* the four best starts, as shaded numbered squares in the Everyone label */
+.who.every .opts{display:flex;gap:4px;margin-top:2px}
+.opt{flex:0 0 auto;width:38px;height:42px;display:grid;place-items:center;align-content:center;gap:0;padding:0;border-radius:9px;border:2px solid var(--t0);background:var(--t0bg);color:var(--t0);cursor:pointer;line-height:1.05}
+.opt b{font:800 17px var(--sans)}.opt span{font:700 10px var(--sans);font-variant-numeric:tabular-nums}
+.opt.t1{border-color:var(--t1);background:var(--t1bg);color:var(--t1)}
+.opt.t2{border-color:var(--t2);background:var(--t2bg);color:var(--t2)}
+.opt.t3{border-color:var(--t3);background:var(--t3bg);color:var(--t3)}
+.opt:hover{filter:brightness(.96);transform:translateY(-1px)}
+.opt.on{outline:3px solid var(--accent);outline-offset:1px}
+@media (max-width:560px){.opt{width:32px;height:40px}.opt b{font-size:15px}.opt span{font-size:9.5px}}
+
+/* the option squares also sit on the Everyone row, at their own start times */
+.track.every .opt.mk{position:absolute;top:50%;transform:translate(-50%,-50%);z-index:4}
+.track.every .opt.mk:hover{transform:translate(-50%,-52%)}
+
+/* the chosen option is filled, not outlined (the frame already outlines the meeting); the best stretch is shaded, not fenced */
+.opt.on{outline:none}
+.opt.on.t0{background:var(--t0);color:#fff}.opt.on.t1{background:var(--t1);color:#fff}.opt.on.t2{background:var(--t2);color:#fff}.opt.on.t3{background:var(--t3);color:#fff}
+.bestband{border-left:0;border-right:0}
+.bestband{background:color-mix(in srgb,var(--t0) 20%,transparent)}
+.bestband.t1{background:color-mix(in srgb,var(--t1) 22%,transparent)}
+.bestband.t2{background:color-mix(in srgb,var(--t2) 16%,transparent)}
+.bkey i{border:0;background:color-mix(in srgb,var(--t0) 30%,transparent)}
+
+/* the frame starts at the first place; its time label stays up on the hour axis */
+.meet .lbl{top:calc(-25px - var(--up, 0px))}

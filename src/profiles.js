@@ -4,7 +4,7 @@
  * (8:00 to 17:30 is good, evenings are fine), and three routines are named when a call touches them: the school run, dinner and the
  * kids' bedtime. The routine times are TYPICAL defaults, set at the top of the panel, and they travel in the link so the people you
  * send it to see your family's times, not ours. Nothing here is a fact about a country. */
-import { WORK_BANDS, minuteOfDay } from "./zones.js?v=f94a93816f";
+import { WORK_BANDS, minuteOfDay } from "./zones.js?v=d86f5a2f20";
 
 export const FAMILY_BANDS = [[480, 1050, 0], [420, 480, 1], [1050, 1230, 1], [360, 420, 2], [1230, 1350, 2]];
 
@@ -61,3 +61,14 @@ export function promptText(w, placeName) {
     bed: `${placeName}: kids' bedtime`,
   }[w.id];
 }
+
+/** Moments of a day that families often plan around, shown as small marks on each place's own clock. Typical times only (the same
+ *  windows the meeting note uses): a guide to the hour, never a statement about any person, school or country. [from, to) in minutes. */
+export const DAY_MARKS = [
+  { id: "drop", label: "School drop-off", icon: "dropoff", from: 450, to: 540 },
+  { id: "pick", label: "School pick-up", icon: "pickup", from: 870, to: 990 },
+  { id: "dinner", label: "Dinner", icon: "dinner", from: 1080, to: 1170 },
+  { id: "bed", label: "Kids' bedtime", icon: "bed", from: 1170, to: 1260 },
+];
+/** The marks a half-hour slot starting at `min` belongs to: [{mark, first}]. */
+export const marksAt = min => DAY_MARKS.filter(m => min >= m.from && min < m.to).map(m => ({ mark: m, first: min === m.from }));

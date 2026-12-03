@@ -10,11 +10,11 @@
  * It returns null for anything that is not a plan, so an ordinary place name ("Washington, DC", "Port of Spain") stays a plain
  * place search. The page shows what it understood before acting, and keeps an Undo. */
 
-const TRIGGER = /\b(meet|meeting|meetings|call|calls|chat|talk|best time|good time|when|schedule|between|with|from|vs|versus)\b/;
+const TRIGGER = /\b(meet|meeting|meetings|call|calls|chat|talk|best time|good time|when|schedule|between|with|from|vs|versus|now|time|clock|currently|current)\b/;
 // Filler is trimmed only from the edges of a name, so "Port of Spain" and "Isle of Man" keep their "of".
 const FILLER = new Set(("what whats what's is are the a an best good time times for people person everyone everybody someone somebody anyone us me we i my them to " +
   "meet meeting meetings call calls chat talk schedule plan set up when can could should would how about lets let's let please who live lives living based located " +
-  "there then all of our working hours overlap find show check tell be at on").split(" "));
+  "there then all of our working hours overlap find show check tell be at on now currently current right clock it").split(" "));
 const DELIM = /\s*(?:,|;|&|\+|\band\b|\bwith\b|\bfrom\b|\bto\b|\bin\b|\bbetween\b|\bvs\.?\b|\bversus\b|\bnear\b|\bat\b|\bon\b|\bfor\b)\s*/;
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const LENGTHS = [30, 60, 90, 120];
@@ -57,7 +57,8 @@ const trimFiller = tok => {
 };
 const asName = piece => { const n = trimFiller(piece.trim()); return n && n.split(" ").length <= 4 && !/^\d{1,2}(:\d\d)?\s*(a\.?m\.?|p\.?m\.?)?$/.test(n) ? n : ""; };
 
-/** null when the text is not a plan; else {places: [name], time: {h, m} | null, timeFor: index | null, day, durMin, replace}.
+/** null when the text is not a plan; else {places: [name], time: {h, m} | null, timeFor: index | null, day, durMin, replace, now}.
+ *  `now` is true for a plain look at the clock there ("montreal time now").
  *  `replace` is true when the text names two or more places (the list is the group); one place is added to the group shown. */
 export function parseAsk(text) {
   const raw = String(text || "").trim();
@@ -90,8 +91,12 @@ export function parseAsk(text) {
     if (!pieces.some(p => asName(p))) lastPlaceBeforeTime = -1;
   }
   if (!places.length && !T.time && !D.day) return null;
+  if (T.time && timeFor === null && places.length === 1) timeFor = 0;     // "8am tomorrow montreal": the one place named is the one the time is for
   if (!T.time) timeFor = null;
-  return { places, time: T.time, timeFor, day: D.day, durMin: L.durMin, replace: places.length >= 2 };
+  // "montreal time now", "what time is it in montreal", "time in montreal": no time, day or length, and no wish to plan, only to look
+  const now = !T.time && !D.day && !L.durMin && places.length >= 1 && /\b(now|currently|current|time|clock)\b/.test(raw.toLowerCase())
+    && !/\b(best|good|when|meet|meeting|meetings|call|calls|schedule|between|chat|talk|vs|versus)\b/.test(raw.toLowerCase());
+  return { places, time: T.time, timeFor, day: D.day, durMin: L.durMin, replace: !now && places.length >= 2, now };
 }
 
 /** A few places typed in one box, "montreal, senj, johannesburg" (commas, semicolons or lines): the names, or null for fewer than two.

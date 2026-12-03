@@ -1,22 +1,22 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=f94a93816f";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=f94a93816f";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=f94a93816f";
-import { API_BASE, SEED_URL } from "./config.js?v=f94a93816f";
-import { fetchHeadlines, ago } from "./news.js?v=f94a93816f";
-import { parseAsk, splitList } from "./ask.js?v=f94a93816f";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=f94a93816f";
-import { buildIcs } from "./ics.js?v=f94a93816f";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=f94a93816f";
-import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=f94a93816f";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=f94a93816f";
-import { saveLast, readLast } from "./last.js?v=f94a93816f";
-import { sheetFor, sayLine } from "./zonesheet.js?v=f94a93816f";
-import { createMap } from "./map.js?v=f94a93816f";
-import { pinPoint } from "./geo.js?v=f94a93816f";
-import { sunTimes } from "./sun.js?v=f94a93816f";
-import { icon, moodOf } from "./icons.js?v=f94a93816f";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=f94a93816f";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=f94a93816f";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=d86f5a2f20";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=d86f5a2f20";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=d86f5a2f20";
+import { API_BASE, SEED_URL } from "./config.js?v=d86f5a2f20";
+import { fetchHeadlines, ago } from "./news.js?v=d86f5a2f20";
+import { parseAsk, splitList } from "./ask.js?v=d86f5a2f20";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=d86f5a2f20";
+import { buildIcs } from "./ics.js?v=d86f5a2f20";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=d86f5a2f20";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=d86f5a2f20";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=d86f5a2f20";
+import { saveLast, readLast } from "./last.js?v=d86f5a2f20";
+import { sheetFor, sayLine } from "./zonesheet.js?v=d86f5a2f20";
+import { createMap } from "./map.js?v=d86f5a2f20";
+import { pinPoint } from "./geo.js?v=d86f5a2f20";
+import { sunTimes } from "./sun.js?v=d86f5a2f20";
+import { icon, moodOf } from "./icons.js?v=d86f5a2f20";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=d86f5a2f20";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=d86f5a2f20";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -44,7 +44,7 @@ const fmtDay = (tz, ms) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, week
 const zones = () => state.places.map(p => p.timeZone);
 /** Which day it is there, said against the first place's day: "tomorrow" when their date is one ahead of yours, "yesterday" when one behind. */
 const dayWord = sh => (sh > 0 ? "tomorrow" : sh < 0 ? "yesterday" : "");
-const dayChip = sh => { const c = el("span", "dw s" + (sh > 0 ? "p" : "m"), dayWord(sh)); c.title = sh > 0 ? "Already the next day there, counting from your first place's day" : "Still the day before there, counting from your first place's day"; return c; };
+const dayChip = (sh, short) => { const c = el("span", "dw s" + (sh > 0 ? "p" : "m"), short ? (sh > 0 ? "+1 day" : "−1 day") : dayWord(sh)); c.title = sh > 0 ? "Already the next day there, counting from your first place's day" : "Still the day before there, counting from your first place's day"; return c; };
 
 /* ---------- public holidays: loaded per country as places are added, then everything that shows a day re-renders ---------- */
 const holDocs = new Map();                                   // country code -> doc
@@ -86,11 +86,60 @@ function ensureNews() {
   }
 }
 
+/* ---------- the clocks: what time it is right now in each place, on old-school black and white faces ---------- */
+const SVGNS = "http://www.w3.org/2000/svg";
+const svgEl = (tag, attrs) => { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+function clockFace(p, idx) {
+  const fig = el("figure", "nowclk"), svg = svgEl("svg", { viewBox: "0 0 100 100", class: "face", role: "img" });
+  svg.append(svgEl("circle", { cx: 50, cy: 50, r: 47, class: "rim" }));
+  for (let i = 0; i < 60; i++) {
+    const a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? 38 : 42.5, r2 = 45;
+    svg.append(svgEl("line", { x1: 50 + r1 * Math.sin(a), y1: 50 - r1 * Math.cos(a), x2: 50 + r2 * Math.sin(a), y2: 50 - r2 * Math.cos(a), class: big ? "tk b" : "tk" }));
+  }
+  for (const [n, x, y] of [["12", 50, 29], ["3", 71, 53.5], ["6", 50, 78], ["9", 29, 53.5]]) { const t = svgEl("text", { x, y, class: "nm", "text-anchor": "middle" }); t.textContent = n; svg.append(t); }
+  const hand = (cls, x2, y2) => { const g = svgEl("g", { class: cls }); g.append(svgEl("line", { x1: 50, y1: 50 + (cls === "sc" ? 10 : 0), x2, y2 })); svg.append(g); return g; };
+  hand("hr", 50, 29); hand("mn", 50, 14); hand("sc", 50, 10);
+  svg.append(svgEl("circle", { cx: 50, cy: 50, r: 2.6, class: "pin" }));
+  const cap = el("figcaption"); cap.append(el("b", "cn", p.name), el("span", "cd"), el("span", "cr"));
+  fig.append(svg, cap); fig.dataset.i = idx;
+  return fig;
+}
+function renderClocks() {
+  const box = $("nowstrip"); if (!box) return;
+  box.replaceChildren(...state.places.map(clockFace));
+  $("nowwrap").hidden = !state.places.length;
+  tickClocks();
+}
+function tickClocks() {
+  const box = $("nowstrip"); if (!box || !state.places.length) return;
+  const now = Date.now(), sec = new Date(now).getSeconds(), tz0 = state.places[0].timeZone;
+  [...box.children].forEach((fig, i) => {
+    const p = state.places[i]; if (!p) return;
+    const pr = partsAt(p.timeZone, now), rot = (cls, deg) => fig.querySelector("." + cls).setAttribute("transform", `rotate(${deg} 50 50)`);
+    rot("hr", ((pr.h % 12) + pr.mi / 60) * 30); rot("mn", (pr.mi + sec / 60) * 6); rot("sc", sec * 6);
+    const sh = dayShift(p.timeZone, tz0, now), diff = i === 0 ? 0 : relation(p.timeZone, tz0, state.places[0].name, now).diffMin;
+    const hrs = Math.abs(diff) / 60, hs = (Number.isInteger(hrs) ? String(hrs) : hrs.toFixed(1)) + " h";
+    fig.querySelector(".cd").textContent = `${clock(p.timeZone, now)}${sh ? " · " + (sh > 0 ? "tomorrow" : "yesterday") : ""}`;
+    fig.querySelector(".cr").textContent = i === 0 ? (state.me ? "you" : "reference") : diff === 0 ? "same time" : (diff > 0 ? "+" : "−") + hs;
+    fig.title = `${p.name}: ${clock(p.timeZone, now)} now${i === 0 ? "" : ", " + relation(p.timeZone, tz0, state.places[0].name, now).text}`;
+    fig.querySelector("svg").setAttribute("aria-label", fig.title);
+  });
+}
+
 /* ---------- the timeline ---------- */
+/** The first place stays first (it is "me" or the reference clock the day is counted in); the rest run from east to west by their
+ *  offset at the meeting, so a row's neighbours are its neighbours on the map. Equal offsets keep the order they were added in. */
+function sortEastToWest() {
+  if (state.places.length < 3) return;
+  const ms = state.startMs ?? Date.now(), [first, ...rest] = state.places;
+  const off = p => zoneNames(p.timeZone, cc(p), ms).offsetMin;
+  state.places = [first, ...rest.map((p, i) => ({ p, i, o: off(p) })).sort((a, b) => b.o - a.o || a.i - b.i).map(x => x.p)];
+}
 function renderBoard() {
   const board = $("board");
   board.replaceChildren();
   if (!state.places.length) { board.append(el("p", "empty-board", "Add a place to begin.")); return; }
+  sortEastToWest();
   const ds = dayStart(), anchorTz = anchor();
   const names = el("div", "names"), tracks = el("div", "tracks");
   const rh = "60px";
@@ -125,6 +174,11 @@ function renderBoard() {
       const mm = pr.h * 60 + pr.mi, c = el("div", "cell t" + tierOfMinute(mm, bands()));
       if (pr.mi === 0) c.append(el("span", "", String(pr.h)));
       if (pr.h === 0 && pr.mi === 0) { c.classList.add("day"); c.append(el("em", "", pr.dow)); }
+      for (const { mark, first } of marksAt(mm)) {          // school drop-off, pick-up, dinner, bedtime: typical hours, marked on this place's own clock
+        c.classList.add("rw", "rw-" + mark.id);
+        if (first) { const ri = el("span", "ri"); ri.append(icon(mark.icon)); c.append(ri); }
+        c.title = `${mark.label} time, typically (a guide to the hour, not a fact about anyone)`;
+      }
       track.append(c);
     }
     tracks.append(track);
@@ -139,6 +193,7 @@ function renderBoard() {
   if (now >= ds && now < ds + SLOTS * STEP) { const n = el("div", "now"); n.title = "Now"; n.style.left = ((now - ds) / (SLOTS * STEP) * 100) + "%"; tracks.append(n); }
 
   board.append(names, tracks);
+  renderClocks();
   $("addme").hidden = state.me;
   wireTracks(tracks, meet);
   renderMeet();
@@ -370,6 +425,8 @@ function renderMeet() {
   if (meet) {
     const w = Math.min(state.durMin / 30, SLOTS - i);
     meet.style.left = (i / SLOTS * 100) + "%"; meet.style.width = (w / SLOTS * 100) + "%";
+    const firstRow = meet.parentElement.querySelector(".track:not(.every)"), off = firstRow ? firstRow.offsetTop : 0;
+    meet.style.top = (off - 5) + "px"; meet.style.setProperty("--up", off + "px");      // the frame starts at the first place's row, not at the Everyone bar
     meet.setAttribute("aria-valuenow", String(i));
     meet.setAttribute("aria-valuetext", `${fmtDay(tz0, startMs)} ${clock(tz0, startMs)} to ${clock(tz0, endMs)} in ${state.places[0].name}`);
     meet.querySelector(".lbl").textContent = `${clock(tz0, startMs)}–${clock(tz0, endMs)}`;
@@ -385,8 +442,8 @@ function renderMeet() {
     if (document.activeElement !== inp) inp.value = clock(p.timeZone, startMs);
     const rel = idx ? relation(p.timeZone, tz0, state.places[0].name, startMs).text : "your reference clock";
     const ltx = lt.querySelector(".ltx"), rsh = idx ? dayShift(p.timeZone, tz0, startMs) : 0;
-    ltx.textContent = `${zlabel(p.timeZone, cc(p), startMs)} · ${fmtDay(p.timeZone, startMs)}`;
-    if (rsh) ltx.append(" ", dayChip(rsh));
+    ltx.textContent = zlabel(p.timeZone, cc(p), startMs); ltx.append(el("span", "dt", " · " + fmtDay(p.timeZone, startMs)));   // on a phone the date gives way to the +1/−1 day chip
+    if (rsh) ltx.append(" ", dayChip(rsh, true));
     lt.title = `${p.name}: ${rel}`;
     const nm = w.querySelector(".nm"); let tag = nm.querySelector(".hol");
     let nw = nm.querySelector(".nw"); const hasNews = newsFor(p).length > 0;
@@ -424,28 +481,50 @@ const bestOpts = () => ({ bands: bands(), conflicts: () => 0 });
 /** The "Everyone" row: each half hour coloured by how kind a meeting starting then is to the worst-placed person. The best starts are
  *  numbered 1, 2, 3 on the strip; the label says how the chosen time is for everyone, and one button jumps to the best time and then
  *  steps to the next best. Tap or drag anywhere on the strip to move the meeting by hand. */
+/** The best stretches of the day, shaded straight down through every row: runs of starts that are as good as the day gets, from the
+ *  first of them to the end of the last meeting that fits. Nothing is shaded when even the best start is poor. */
+function drawBands(everyTrack, ds, zs, tz0) {
+  const tracks = everyTrack.parentElement; if (!tracks) return;
+  tracks.querySelectorAll(".bestband").forEach(n => n.remove());
+  const worst = [];
+  for (let i = 0; i < SLOTS; i++) worst.push(windowScore(zs, ds + i * STEP, state.durMin, bands()).worst);
+  const tier = Math.min(...worst);
+  if (tier > 2) return;                                  // even the best start has someone asleep: nothing to shade
+  const lenSlots = Math.ceil(state.durMin * 60000 / STEP), top = everyTrack.offsetTop;
+  for (let i = 0; i < SLOTS; i++) {
+    if (worst[i] !== tier) continue;
+    let j = i; while (j + 1 < SLOTS && worst[j + 1] === tier) j++;
+    const end = Math.min(SLOTS, j + lenSlots), b = el("div", "bestband t" + tier);
+    b.style.left = (i / SLOTS * 100) + "%"; b.style.width = ((end - i) / SLOTS * 100) + "%"; b.style.top = top + "px";
+    b.title = `${tier === 2 ? "Least bad for everyone" : "Best for everyone"}: ${clock(tz0, ds + i * STEP)} to ${clock(tz0, ds + end * STEP)} ${state.places[0].name} time (${VERDICT[tier]})`;
+    tracks.append(b); i = j;
+  }
+}
 function renderBest(ds) {
   const name = $("everyName"), track = $("everyTrack"); if (!name || !track) return;
   name.replaceChildren(); track.replaceChildren();
   const zs = zones(), tz0 = anchor(), opts = bestOpts();
-  const best = bestStarts(zs, ds, state.durMin, 3, opts), pick = new Map(best.map((b, r) => [b.i, r]));
+  const best = bestStarts(zs, ds, state.durMin, 3, opts);
   for (let i = 0; i < SLOTS; i++) {
     const startMs = ds + i * STEP, sc = windowScore(zs, startMs, state.durMin, bands());
     const c = el("div", "cell t" + sc.worst);
     c.title = `${clock(tz0, startMs)} ${state.places[0].name}: ${VERDICT[sc.worst]}`;
-    if (pick.has(i)) { c.classList.add("pick"); c.append(el("span", "rk" + (pick.get(i) === 0 ? " top" : ""), String(pick.get(i) + 1))); }
     track.append(c);
   }
+  drawBands(track, ds, zs, tz0);
+  const optBtn = (b, r, onTrack) => {
+    const sc = windowScore(zs, b.startMs, state.durMin, bands()), on = b.startMs === state.startMs, btn = el("button", "opt t" + sc.worst + (on ? " on" : "") + (onTrack ? " mk" : "")); btn.type = "button";
+    btn.append(el("b", "", String(r + 1)), el("span", "", clock(tz0, b.startMs)));
+    btn.title = `Option ${r + 1}: ${clock(tz0, b.startMs)} ${state.places[0].name} time. ${VERDICT[sc.worst]}`;
+    btn.setAttribute("aria-label", btn.title); btn.setAttribute("aria-pressed", String(on));
+    btn.addEventListener("pointerdown", e => e.stopPropagation());       // a click on it picks the start; it must not begin dragging the frame
+    btn.addEventListener("click", e => { e.stopPropagation(); setSlot(b.i); centerMeet(); });
+    return btn;
+  };
+  best.forEach((b, r) => { const m = optBtn(b, r, true); m.style.left = ((b.i + state.durMin * 60000 / STEP / 2) / SLOTS * 100) + "%"; track.append(m); });   // the same squares, centred on where the meeting frame sits when that option is chosen
+  // The best starts are the numbered squares on the row itself; the label keeps only its name (and says so when there is no good start).
   name.append(el("div", "nm", "Everyone"));
-  const now = windowScore(zs, state.startMs, state.durMin, bands()), cur = best.findIndex(b => b.startMs === state.startMs);
-  name.append(el("div", "ev w" + now.worst, VERDICT[now.worst]));
-  if (best.length) {
-    const next = best[(cur + 1) % best.length], btn = el("button", "tbtn top"); btn.type = "button";
-    btn.textContent = cur < 0 ? `Best time: ${clock(tz0, best[0].startMs)}` : best.length > 1 ? `Best ${cur + 1} of ${best.length} · next \u203a` : "This is the best time";
-    btn.title = cur < 0 ? "Move the meeting to the best start" : "Move the meeting to the next best start";
-    btn.addEventListener("click", e => { e.stopPropagation(); if (cur < 0 || best.length > 1) { setSlot(next.i); centerMeet(); } });
-    name.append(btn);
-  }
+  if (!best.length) name.append(el("div", "ev w3", "No good start today"));
 }
 
 function renderHowto(ms) {
@@ -589,6 +668,7 @@ $("q").addEventListener("blur", () => setTimeout(closeResults, 120));
 /* ---------- typing a plan: "meet with someone in Montreal at 8pm", "best time from Montreal, Brisbane, Singapore" ---------- */
 const nice = n => n.replace(/\b\p{L}/gu, c => c.toUpperCase());
 function describeAsk(a) {
+  if (a.now) return `show the time now in ${a.places.map(nice).join(", ")}`;
   const bits = [];
   if (a.places.length) bits.push(a.replace ? `show ${a.places.map(nice).join(", ")}` : `add ${a.places.map(nice).join(", ")}`);
   if (a.time) { const t = `${String(a.time.h).padStart(2, "0")}:${String(a.time.m).padStart(2, "0")}`; bits.push(`at ${t} ${a.timeFor != null && a.places[a.timeFor] ? "in " + nice(a.places[a.timeFor]) : "your first place's time"}`); }
@@ -600,7 +680,7 @@ function describeAsk(a) {
 function renderAsk(a) {
   const ul = $("results"); ul.replaceChildren(); picks = [{ ask: a }]; active = 0;
   const li = el("li"); li.setAttribute("role", "option"); li.id = "r0"; li.setAttribute("aria-selected", "true");
-  li.append(el("span", "nm", "Plan it"), el("span", "sub", describeAsk(a) + " · press Enter"));
+  li.append(el("span", "nm", a.now ? "Time now" : "Plan it"), el("span", "sub", describeAsk(a) + " · press Enter"));
   li.addEventListener("pointerdown", e => { e.preventDefault(); choose(0); });
   ul.append(li); ul.hidden = false; $("q").setAttribute("aria-expanded", "true"); setSource("");
 }
@@ -608,6 +688,7 @@ async function runAsk(a) {
   setSource(a.places.length ? `Looking up ${a.places.map(nice).join(", ")}…` : "");
   const found = await Promise.all(a.places.map(q => findPlaces(q, { apiBase: API_BASE, seed, limit: 8 })));
   const chosen = found.map(r => r.places[0] || null), notes = [], shared = [];
+  let nsText = "";
   found.forEach((r, i) => {
     if (!r.places[0]) notes.push(`Could not find "${nice(a.places[i])}" in the Record Atlas (that does not mean it does not exist).`);
     else {                                                   // only a real namesake (the same name in another country) is worth saying
@@ -615,13 +696,25 @@ async function runAsk(a) {
       if (new Set(exact.map(p => p.country)).size > 1) shared.push(`${r.places[0].name}, ${r.places[0].country}`);
     }
   });
-  if (shared.length) notes.push(`Several places share the name${shared.length > 1 ? "s" : ""}; I used the largest: ${shared.join("; ")}. Search it by name to pick another.`);
+  if (shared.length) nsText = `Several places share the name${shared.length > 1 ? "s" : ""}; I used the largest: ${shared.join("; ")}. Search it by name to pick another.`;
   const picked = chosen.filter(Boolean), toPlace = p => ({ name: p.name, country: p.country || "", timeZone: p.timeZone, lat: p.lat ?? null, lon: p.lon ?? null });
   const undo = { places: state.places.map(p => ({ ...p })), startMs: state.startMs, live: state.live, durMin: state.durMin };
   const sameP = (x, y) => x.timeZone === y.timeZone && x.name === y.name && (x.country || "") === (y.country || "");
   if (a.replace && picked.length >= 2) state.places = picked.filter((p, i) => picked.findIndex(q => sameP(q, p)) === i).map(toPlace).slice(0, MAX_PLACES);
   else for (const p of picked) if (state.places.length < MAX_PLACES && !state.places.some(q => sameP(q, p))) state.places.push(toPlace(p));
   if (!state.places.length) { setSource(notes.join(" ")); return; }
+  if (a.now) {                                              // just look at the clock there: now, and how far it is from the first place
+    state.live = true; syncLive(); chooseStart(); renderBoard();
+    const tz0n = state.places[0].timeZone, nowN = Date.now();
+    const lines = picked.map(pk => {
+      const sp = state.places.find(q => sameP(q, pk)) || pk, tz = sp.timeZone, rel = sp === state.places[0] ? "your reference clock" : relation(tz, tz0n, state.places[0].name, nowN).text;
+      return `${sp.name}: ${clock(tz, nowN)}, ${fmtDay(tz, nowN)} ${zlabel(tz, cc(sp), nowN)} · ${rel}.`;
+    });
+    const un = el("button", "linkbtn", "Undo"); un.type = "button";
+    un.addEventListener("click", () => { state.places = undo.places; state.startMs = undo.startMs; state.durMin = undo.durMin; $("dur").value = String(undo.durMin); state.live = undo.live; syncLive(); setSource(""); renderBoard(); });
+    $("source").replaceChildren(document.createTextNode(`${lines.join(" ")} ${notes.join(" ")} `), un);
+    return;
+  }
   const target = a.timeFor != null && chosen[a.timeFor] ? Math.max(0, state.places.findIndex(q => sameP(q, chosen[a.timeFor]))) : 0;
   const tz0 = state.places[0].timeZone, tzT = state.places[target].timeZone, nowMs = Date.now();
   state.live = false; syncLive();
@@ -647,7 +740,9 @@ async function runAsk(a) {
   const src = $("source"), undoBtn = el("button", "linkbtn", "Undo"); undoBtn.type = "button";
   undoBtn.addEventListener("click", () => { state.places = undo.places; state.startMs = undo.startMs; state.durMin = undo.durMin; $("dur").value = String(undo.durMin); state.live = undo.live; syncLive(); setSource(""); renderBoard(); });
   const when = `${fmtDay(tz0, state.startMs)}, ${clock(tz0, state.startMs)} ${state.places[0].name}`;
-  src.replaceChildren(document.createTextNode(`${a.time ? "Meeting set to" : "Best fit:"} ${when}. ${notes.join(" ")} `), undoBtn);
+  src.replaceChildren(document.createTextNode(`${a.time ? "Meeting set to" : "Best fit:"} ${when}. ${notes.join(" ")} `));
+  if (nsText) src.append(el("span", "nsnote", nsText + " "));          // the namesake note is for a wide screen: on a phone it would cover the map
+  src.append(undoBtn);
   document.querySelector(".best") && document.querySelector(".best").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
@@ -824,6 +919,7 @@ $("nowbtn").addEventListener("click", () => {
 });
 /** Each second the corner clock moves; each minute the meeting moves to the new minute and the pins, shadow and lists follow. */
 function tick() {
+  tickClocks();
   if (!state.live || !state.places.length || state.startMs == null) return;
   const s = nowStart();
   if (s !== state.startMs) {
