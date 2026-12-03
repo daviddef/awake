@@ -93,3 +93,18 @@ export function parseAsk(text) {
   if (!T.time) timeFor = null;
   return { places, time: T.time, timeFor, day: D.day, durMin: L.durMin, replace: places.length >= 2 };
 }
+
+/** A few places typed in one box, "montreal, senj, johannesburg" (commas, semicolons or lines): the names, or null for fewer than two.
+ *  Not a plan and not a claim about any name: each piece is looked up on its own afterwards, and a place that is itself written with
+ *  a comma ("Washington, DC") is found first as a whole by the caller. */
+export function splitList(text) {
+  const raw = String(text || "");
+  if (raw.length > 240 || !/[,;\n]/.test(raw)) return null;
+  const seen = new Set(), out = [];
+  for (const piece of raw.split(/[,;\n]+/)) {
+    const n = piece.replace(/\s+/g, " ").trim(), k = n.toLowerCase();
+    if (n.length < 2 || n.length > 60 || seen.has(k)) continue;
+    seen.add(k); out.push(n);
+  }
+  return out.length >= 2 ? out : null;
+}

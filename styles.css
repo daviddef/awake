@@ -284,7 +284,6 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .who .lt .lti:hover{border-color:var(--line2)}.who .lt .lti:focus{outline:2px solid var(--accent);outline-offset:1px;background:var(--panel)}
 .who .lt .lti::-webkit-calendar-picker-indicator{display:none}
 .who .lt .ltx{overflow:hidden;text-overflow:ellipsis}
-.stepper{display:inline-flex;gap:4px}.stepper .ghost{padding:6px 10px}
 
 .ic.face{fill:initial;stroke:initial;stroke-width:initial}
 
@@ -399,7 +398,7 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .who .nm .sch[data-l="r"]{background:none;box-shadow:inset 0 0 0 1px #2f8f6b}
 
 /* the Save button in the header, and the saved-groups popup */
-.savebtn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:13px}.savebtn .ic{width:16px;height:16px}
+.savebtn{display:inline-flex;align-items:center;padding:6px 9px;line-height:0}.savebtn .ic{width:20px;height:20px}
 .sheet-card.groups{display:grid;gap:12px;align-content:start}
 .sheet-card.groups .gh{margin:4px 0 0;font:600 15px var(--serif)}
 
@@ -438,3 +437,26 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .track.every .cell.pick .rk{position:relative;flex:none}
 .track.every .rk{width:20px;height:20px;font-size:11.5px}
 .track.every .rk.top{width:24px;height:24px;font-size:12.5px}
+
+/* rotating example in the add box */
+#q::placeholder { transition: opacity .3s ease; }
+#q.hintout::placeholder { opacity: 0; }
+
+/* one hour earlier / later: arrows on the map's left and right edges */
+.edge{position:absolute;z-index:1100;top:50%;transform:translateY(-50%);width:34px;height:72px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;
+  background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--ink);border:1px solid var(--line2);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:700 11px var(--sans,inherit);cursor:pointer}
+.edge-l{left:8px}.edge-r{right:8px}
+.edge .ic{width:20px;height:20px}
+.edge:hover,.edge:focus-visible{border-color:var(--accent)}
+.edge[hidden]{display:none}
+@media (max-width:640px){.edge{width:30px;height:60px;top:46%}.edge-l{left:4px}.edge-r{right:4px}}
+
+/* how time zones are named: a clock button in the map's rail with a small menu beside it */
+.rbwrap{position:relative}
+.zmenu{position:absolute;z-index:1300;right:calc(100% + 8px);top:0;display:grid;gap:2px;padding:6px;border-radius:14px;min-width:200px}
+.zmenu[hidden]{display:none}
+.zmenu button{display:grid;gap:1px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer}
+.zmenu button b{font-size:14px}.zmenu button span{font-size:12px;color:var(--muted)}
+.zmenu button:hover{background:var(--panel2)}
+.zmenu button[aria-checked="true"]{border-color:var(--accent);background:var(--panel2)}
+@media (max-width:640px){.zmenu{right:0;top:auto;bottom:calc(100% + 8px)}}

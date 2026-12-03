@@ -1,25 +1,30 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=61fc9fc619";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=61fc9fc619";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=61fc9fc619";
-import { API_BASE, SEED_URL } from "./config.js?v=61fc9fc619";
-import { fetchHeadlines, ago } from "./news.js?v=61fc9fc619";
-import { parseAsk } from "./ask.js?v=61fc9fc619";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=61fc9fc619";
-import { buildIcs } from "./ics.js?v=61fc9fc619";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=61fc9fc619";
-import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=61fc9fc619";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=61fc9fc619";
-import { saveLast, readLast } from "./last.js?v=61fc9fc619";
-import { sheetFor, sayLine } from "./zonesheet.js?v=61fc9fc619";
-import { createMap } from "./map.js?v=61fc9fc619";
-import { pinPoint } from "./geo.js?v=61fc9fc619";
-import { sunTimes } from "./sun.js?v=61fc9fc619";
-import { icon, moodOf } from "./icons.js?v=61fc9fc619";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=61fc9fc619";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=61fc9fc619";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=f94a93816f";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=f94a93816f";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=f94a93816f";
+import { API_BASE, SEED_URL } from "./config.js?v=f94a93816f";
+import { fetchHeadlines, ago } from "./news.js?v=f94a93816f";
+import { parseAsk, splitList } from "./ask.js?v=f94a93816f";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=f94a93816f";
+import { buildIcs } from "./ics.js?v=f94a93816f";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=f94a93816f";
+import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=f94a93816f";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=f94a93816f";
+import { saveLast, readLast } from "./last.js?v=f94a93816f";
+import { sheetFor, sayLine } from "./zonesheet.js?v=f94a93816f";
+import { createMap } from "./map.js?v=f94a93816f";
+import { pinPoint } from "./geo.js?v=f94a93816f";
+import { sunTimes } from "./sun.js?v=f94a93816f";
+import { icon, moodOf } from "./icons.js?v=f94a93816f";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=f94a93816f";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=f94a93816f";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
+/* How a place's time zone is named on the map and the timeline: its own name (AEST), or its offset from GMT or UTC (GMT+10). */
+let sunLock = true;                                     // the map's night follows the timeline; unlocked it stays at the real time now
+let zmode = "names";
+try { const z = localStorage.getItem("awake-zonelabel"); if (z === "gmt" || z === "utc") zmode = z; } catch { /* private window */ }
+const zlabel = (tz, country, ms) => { const n = zoneNames(tz, country, ms); return zmode === "names" ? n.abbr : zmode === "gmt" ? n.utc.replace("UTC", "GMT") : n.utc; };
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const cc = p => p.country || p.wording || "";
 const pad = n => String(n).padStart(2, "0");
@@ -178,7 +183,7 @@ function setSlot(i) {
 /* ---------- the map (satellite, the sun's shadow, a pin per person) ---------- */
 let mapView = null;
 function initMap() {
-  const parts = ["map", "rail"];                           // shown first: Leaflet measures its box when it starts, and a hidden box measures zero
+  const parts = ["map", "rail", "earlier", "later"];                           // shown first: Leaflet measures its box when it starts, and a hidden box measures zero
   $("stage").classList.add("hasmap"); for (const id of parts) $(id).hidden = false;
   mapView = createMap($("map"), { onPick: i => openSheet(i), onRemoveMe: () => removePlace(0), onStory: i => openStory(i) });
   if (!mapView) { $("stage").classList.remove("hasmap"); for (const id of parts) $(id).hidden = true; return; }   // Leaflet did not load: the page works without a map
@@ -188,6 +193,24 @@ function initMap() {
   $("chip").addEventListener("click", () => openSheet(0));
   $("chip").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSheet(0); } });
   $("nightbtn").addEventListener("click", () => $("nightbtn").setAttribute("aria-pressed", String(mapView.setNight(!mapView.night))));
+  const lb = $("lockbtn"), lockArc = $("lockarc");
+  lb.addEventListener("click", () => {
+    sunLock = !sunLock; lb.setAttribute("aria-pressed", String(sunLock));
+    lockArc.setAttribute("d", sunLock ? "M8 11V8a4 4 0 0 1 8 0v3" : "M8 11V8a4 4 0 0 1 7.6-1.7");
+    lb.title = sunLock ? "Locked: the map's night moves with the timeline. Click to show right now instead." : "Unlocked: the map shows the night as it is right now. Click to lock it to the timeline.";
+    syncMap();
+  });
+  const zb = $("zbtn"), zm = $("zmenu"), zShut = () => { zm.hidden = true; zb.setAttribute("aria-expanded", "false"); };
+  const zMark = () => zm.querySelectorAll("[data-z]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.z === zmode)));
+  zMark();
+  zb.addEventListener("click", () => { zm.hidden = !zm.hidden; zb.setAttribute("aria-expanded", String(!zm.hidden)); });
+  zm.addEventListener("click", e => {
+    const b = e.target.closest("[data-z]"); if (!b) return;
+    zmode = b.dataset.z; try { localStorage.setItem("awake-zonelabel", zmode); } catch { /* private window */ }
+    zMark(); zShut(); renderBoard();
+  });
+  document.addEventListener("click", e => { if (!zm.hidden && !e.target.closest(".rbwrap")) zShut(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !zm.hidden) { zShut(); zb.focus(); } });
   mapView.invalidate();
   window.addEventListener("load", () => mapView.invalidate());
 }
@@ -198,13 +221,13 @@ function syncMap() {
   const startMs = state.startMs, endMs = startMs + state.durMin * 60000, tz0 = anchor(), score = windowScore(zones(), startMs, state.durMin, bands());
   const rows = state.places.map(p => {
     const sc = windowScore([p.timeZone], startMs, state.durMin, bands()), sh = dayShift(p.timeZone, tz0, startMs), pt = pinPoint(p, seed);
-    const zone = zoneNames(p.timeZone, cc(p), startMs).abbr;
+    const zone = zlabel(p.timeZone, cc(p), startMs);
     const hol = holidayFor(state.places.indexOf(p), startMs);
     const sch = schoolFor(state.places.indexOf(p), startMs);
     return { name: p.name, sch: sch ? { level: sch.level, title: `${sch.name}: ${SCHOOL_WORDS[sch.level]}` } : null, hol: hol ? { level: hol.level, title: `${hol.name}: ${LEVEL_WORDS[hol.level]}` } : null, me: state.me && state.places[0] === p, pt, zone, mood: moodOf(sc.worst), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: dayWord(sh), dshift: sh, news: newsFor(p).length > 0,
       tip: `${p.name}: ${clock(p.timeZone, startMs)} to ${clock(p.timeZone, endMs)} ${zone}, ${TIER_WORDS[sc.worst]}${pt && pt.approx ? " (pin is the largest place in this time zone)" : ""}`, ok: sc.worst === 0 };
   });
-  mapView.update({ places: rows, sunMs: state.live ? Date.now() : startMs + state.durMin * 30000 });
+  mapView.update({ places: rows, sunMs: state.live || !sunLock ? Date.now() : startMs + state.durMin * 30000 });
   const chip = $("chip"), good = rows.filter(r => r.ok).length;
   chip.hidden = false; chip.className = "chip glass w" + score.worst + (state.live ? " live" : "");
   chipText();
@@ -216,7 +239,7 @@ function chipText() {
   if (!state.places.length || state.startMs == null) return;
   const tz0 = anchor(), name = state.places[0].name;
   $("chipwhen").textContent = state.live
-    ? `Now: ${fmtDay(tz0, Date.now())}, ${clockS(tz0, Date.now())} ${zoneNames(tz0, cc(state.places[0]), Date.now()).abbr} ${name}`
+    ? `Now: ${fmtDay(tz0, Date.now())}, ${clockS(tz0, Date.now())} ${zlabel(tz0, cc(state.places[0]), Date.now())} ${name}`
     : `${fmtDay(tz0, state.startMs)}, ${clock(tz0, state.startMs)}–${clock(tz0, state.startMs + state.durMin * 60000)} ${name}`;
 }
 
@@ -362,7 +385,7 @@ function renderMeet() {
     if (document.activeElement !== inp) inp.value = clock(p.timeZone, startMs);
     const rel = idx ? relation(p.timeZone, tz0, state.places[0].name, startMs).text : "your reference clock";
     const ltx = lt.querySelector(".ltx"), rsh = idx ? dayShift(p.timeZone, tz0, startMs) : 0;
-    ltx.textContent = `${zoneNames(p.timeZone, cc(p), startMs).abbr} · ${fmtDay(p.timeZone, startMs)}`;
+    ltx.textContent = `${zlabel(p.timeZone, cc(p), startMs)} · ${fmtDay(p.timeZone, startMs)}`;
     if (rsh) ltx.append(" ", dayChip(rsh));
     lt.title = `${p.name}: ${rel}`;
     const nm = w.querySelector(".nm"); let tag = nm.querySelector(".hol");
@@ -515,11 +538,31 @@ function renderResults(res, q) {
     ? (res.ambiguous ? "" : "Searched the Record Atlas.")             // several places sharing a name is plain from the list itself
     : "Record Atlas place search could not be reached, so this searched a built-in list of " + seed.length.toLocaleString("en-GB") + " larger places (small towns and villages are missing).");
 }
+/** Several places typed with commas: offer to add them all, first when the whole text matched no place. */
+function renderList(res, list, q) {
+  if (res.places.length) renderResults(res, q); else { $("results").replaceChildren(); picks = []; active = 0; }
+  const ul = $("results"), i = picks.length;
+  picks = [...picks, { ask: { places: list, time: null, timeFor: null, day: null, durMin: null, replace: false } }];
+  const li = el("li"); li.setAttribute("role", "option"); li.id = "r" + i; li.setAttribute("aria-selected", String(i === active));
+  li.append(el("span", "nm", `Add all ${list.length}`), el("span", "sub", list.map(nice).join(", ") + " · press Enter"));
+  li.addEventListener("pointerdown", e => { e.preventDefault(); choose(i); });
+  ul.append(li); ul.hidden = false; $("q").setAttribute("aria-expanded", "true"); setSource("");
+}
 function closeResults() { $("results").hidden = true; $("q").setAttribute("aria-expanded", "false"); }
 function choose(i) { const p = picks[i]; if (!p) return; if (p.ask) { closeResults(); $("q").value = ""; runAsk(p.ask); return; } addPlace(p); $("q").value = ""; closeResults(); $("q").focus(); }
 function markActive() {
   [...$("results").children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
   const a = $("results").children[active]; if (a) $("q").setAttribute("aria-activedescendant", a.id);
+}
+/* The box hints at what it understands, one example at a time (still when motion is reduced). */
+const HINTS = ["Add places: Pazin, Brisbane, Harare…", "meet with someone in Montreal at 8pm", "best time for Montreal, Brisbane, Singapore", "call Pazin and Harare tomorrow at 9:30am for 30 min", "Zagreb, Nairobi, Lima"];
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  let h = 0;
+  setInterval(() => {
+    const q = $("q"); if (q.value || document.hidden) return;
+    q.classList.add("hintout");
+    setTimeout(() => { h = (h + 1) % HINTS.length; q.placeholder = HINTS[h]; q.classList.remove("hintout"); }, 350);
+  }, 4000);
 }
 let timer;
 $("q").addEventListener("input", () => {
@@ -528,9 +571,11 @@ $("q").addEventListener("input", () => {
   if (q.length < 2) { closeResults(); setSource(""); return; }
   const ask = parseAsk(q);
   if (ask) { seq++; renderAsk(ask); return; }                // a plan, not a place name: show what it means and wait for Enter
+  const list = splitList(q);
   timer = setTimeout(async () => {
     const mine = ++seq, res = await findPlaces(q, { apiBase: API_BASE, seed });
-    if (mine === seq && $("q").value.trim() === q) renderResults(res, q);
+    if (mine !== seq || $("q").value.trim() !== q) return;
+    if (list && (!res.places.length || list.length >= 3)) renderList(res, list, q); else renderResults(res, q);
   }, 160);
 });
 $("q").addEventListener("keydown", e => {
