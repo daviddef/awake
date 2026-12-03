@@ -1,22 +1,22 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=bd9e04b6dc";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=bd9e04b6dc";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=bd9e04b6dc";
-import { API_BASE, SEED_URL } from "./config.js?v=bd9e04b6dc";
-import { fetchHeadlines, ago } from "./news.js?v=bd9e04b6dc";
-import { parseAsk, splitList } from "./ask.js?v=bd9e04b6dc";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=bd9e04b6dc";
-import { buildIcs } from "./ics.js?v=bd9e04b6dc";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=bd9e04b6dc";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=bd9e04b6dc";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=bd9e04b6dc";
-import { saveLast, readLast } from "./last.js?v=bd9e04b6dc";
-import { sheetFor, sayLine } from "./zonesheet.js?v=bd9e04b6dc";
-import { createMap } from "./map.js?v=bd9e04b6dc";
-import { pinPoint } from "./geo.js?v=bd9e04b6dc";
-import { sunTimes } from "./sun.js?v=bd9e04b6dc";
-import { icon, moodOf } from "./icons.js?v=bd9e04b6dc";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=bd9e04b6dc";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=bd9e04b6dc";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=0b61997cfe";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=0b61997cfe";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=0b61997cfe";
+import { API_BASE, SEED_URL } from "./config.js?v=0b61997cfe";
+import { fetchHeadlines, ago } from "./news.js?v=0b61997cfe";
+import { parseAsk, splitList } from "./ask.js?v=0b61997cfe";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=0b61997cfe";
+import { buildIcs } from "./ics.js?v=0b61997cfe";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=0b61997cfe";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=0b61997cfe";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=0b61997cfe";
+import { saveLast, readLast } from "./last.js?v=0b61997cfe";
+import { sheetFor, sayLine } from "./zonesheet.js?v=0b61997cfe";
+import { createMap } from "./map.js?v=0b61997cfe";
+import { pinPoint } from "./geo.js?v=0b61997cfe";
+import { sunTimes } from "./sun.js?v=0b61997cfe";
+import { icon, moodOf } from "./icons.js?v=0b61997cfe";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=0b61997cfe";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=0b61997cfe";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -678,12 +678,41 @@ function describeAsk(a) {
   if (a.durMin) bits.push(`for ${a.durMin} min`);
   return bits.join(" · ");
 }
+const myTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } };
+/** The instant the typed time means: in a zone {tz | offsetMin} on the asked day (today when none); a time already past with no day named is the next one. */
+function askInstant(a, z, durMin, nowMs = Date.now()) {
+  const midZ = k => {
+    let kk = k + (a.day && a.day.kind === "tomorrow" ? 1 : 0);
+    const parts = z.tz ? partsAt(z.tz, nowMs) : (d => ({ y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate() }))(new Date(nowMs + z.offsetMin * 60000));
+    if (a.day && a.day.kind === "weekday") { kk += a.day.next ? 1 : 0; while (new Date(Date.UTC(parts.y, parts.mo - 1, parts.d + kk)).getUTCDay() !== a.day.dow) kk++; }
+    const t = new Date(Date.UTC(parts.y, parts.mo - 1, parts.d + kk));
+    return z.tz ? zonedMidnight(z.tz, t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()) : t.getTime() - z.offsetMin * 60000;
+  };
+  let ms = midZ(0) + (a.time.h * 60 + a.time.m) * 60000;
+  if (!a.day && ms + (durMin || 60) * 60000 <= nowMs) ms = midZ(1) + (a.time.h * 60 + a.time.m) * 60000;
+  return Math.round(ms / STEP) * STEP;
+}
+/** Before Enter: "= 08:00, Fri 4 Dec at you", for the place or zone the time was typed in. */
+async function previewAtMe(a, li) {
+  const me = myTz(); if (!me || !a.time || a.now) return;
+  let z = a.zone || null;
+  if (!z || a.places.length) {                                    // a place was named: the time is its clock (a named zone, if any, is the time's own)
+    const name = a.places[a.timeFor != null ? a.timeFor : 0]; if (!name) return;
+    if (!z) { const r = await findPlaces(name, { apiBase: API_BASE, seed, limit: 1 }); if (!r.places[0]) return; z = { tz: r.places[0].timeZone }; }
+  }
+  if (!li.isConnected || picks[0]?.ask !== a) return;
+  const ms = askInstant(a, z, state.durMin), sub = li.querySelector(".sub");
+  if (!sub || (z.tz && z.tz === me)) return;                        // the same zone as mine says nothing new
+  const hhmm = `${String(a.time.h).padStart(2, "0")}:${String(a.time.m).padStart(2, "0")}`;
+  sub.textContent = sub.textContent.replace(" · press Enter", ` · ${clock(me, ms)}, ${fmtDay(me, ms)} at you · press Enter`);
+}
 function renderAsk(a) {
   const ul = $("results"); ul.replaceChildren(); picks = [{ ask: a }]; active = 0;
   const li = el("li"); li.setAttribute("role", "option"); li.id = "r0"; li.setAttribute("aria-selected", "true");
   li.append(el("span", "nm", a.now ? "Time now" : a.zone ? "Convert" : "Plan it"), el("span", "sub", describeAsk(a) + " · press Enter"));
   li.addEventListener("pointerdown", e => { e.preventDefault(); choose(0); });
   ul.append(li); ul.hidden = false; $("q").setAttribute("aria-expanded", "true"); setSource("");
+  previewAtMe(a, li).catch(() => {});
 }
 async function runAsk(a) {
   setSource(a.places.length ? `Looking up ${a.places.map(nice).join(", ")}…` : "");
@@ -718,16 +747,7 @@ async function runAsk(a) {
   }
   if (a.zone && a.time) {                                   // "11am gmt", "11am mountain time in tokyo": that time in the named zone, shown where it falls for me and for the place named
     const nowZ = Date.now(), z = a.zone;
-    const midZ = k => {                                     // the start of the zone's day, k days from its today (the asked day applied)
-      let kk = k + (a.day && a.day.kind === "tomorrow" ? 1 : 0);
-      const parts = z.tz ? partsAt(z.tz, nowZ) : (d => ({ y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate() }))(new Date(nowZ + z.offsetMin * 60000));
-      if (a.day && a.day.kind === "weekday") { kk += a.day.next ? 1 : 0; while (new Date(Date.UTC(parts.y, parts.mo - 1, parts.d + kk)).getUTCDay() !== a.day.dow) kk++; }
-      const t = new Date(Date.UTC(parts.y, parts.mo - 1, parts.d + kk));
-      return z.tz ? zonedMidnight(z.tz, t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()) : t.getTime() - z.offsetMin * 60000;
-    };
-    let ms = midZ(0) + (a.time.h * 60 + a.time.m) * 60000;
-    if (!a.day && ms + state.durMin * 60000 <= nowZ) ms = midZ(1) + (a.time.h * 60 + a.time.m) * 60000;   // already past there today: the next one
-    ms = Math.round(ms / STEP) * STEP;
+    const ms = askInstant(a, z, state.durMin, nowZ);
     const ti = a.places.length && chosen[0] ? Math.max(0, state.places.findIndex(q => sameP(q, chosen[0]))) : 0;
     state.live = false; syncLive();
     if (a.durMin) { state.durMin = a.durMin; $("dur").value = String(a.durMin); }
@@ -736,6 +756,7 @@ async function runAsk(a) {
     const at = (pl, tz) => `${clock(tz, ms)}, ${fmtDay(tz, ms)} in ${pl.name}`;
     const parts = [`${hhmm} ${z.label} is ${at(state.places[ti], tzB)}${ti === 0 ? " (your first place)" : ""}`];
     if (ti !== 0) parts.push(`${at(state.places[0], tzA)} (your first place)`);
+    const meZ = myTz(); if (meZ && meZ !== tzA && meZ !== tzB) parts.push(`${clock(meZ, ms)}, ${fmtDay(meZ, ms)} at you`);
     const unZ = el("button", "linkbtn", "Undo"); unZ.type = "button";
     unZ.addEventListener("click", () => { state.places = undo.places; state.startMs = undo.startMs; state.durMin = undo.durMin; $("dur").value = String(undo.durMin); state.live = undo.live; syncLive(); setSource(""); renderBoard(); });
     $("source").replaceChildren(document.createTextNode(`${parts.join("; ")}. ${notes.join(" ")} `), unZ);
@@ -766,7 +787,8 @@ async function runAsk(a) {
   const src = $("source"), undoBtn = el("button", "linkbtn", "Undo"); undoBtn.type = "button";
   undoBtn.addEventListener("click", () => { state.places = undo.places; state.startMs = undo.startMs; state.durMin = undo.durMin; $("dur").value = String(undo.durMin); state.live = undo.live; syncLive(); setSource(""); renderBoard(); });
   const when = `${fmtDay(tz0, state.startMs)}, ${clock(tz0, state.startMs)} ${state.places[0].name}`;
-  src.replaceChildren(document.createTextNode(`${a.time ? "Meeting set to" : "Best fit:"} ${when}. ${notes.join(" ")} `));
+  const me = myTz(), atMe = a.time && me && me !== tz0 ? ` (${clock(me, state.startMs)}, ${fmtDay(me, state.startMs)} at you)` : "";
+  src.replaceChildren(document.createTextNode(`${a.time ? "Meeting set to" : "Best fit:"} ${when}${atMe}. ${notes.join(" ")} `));
   if (nsText) src.append(el("span", "nsnote", nsText + " "));          // the namesake note is for a wide screen: on a phone it would cover the map
   src.append(undoBtn);
   document.querySelector(".best") && document.querySelector(".best").scrollIntoView({ block: "nearest", behavior: "smooth" });
