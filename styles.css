@@ -429,3 +429,12 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .track.every .rk.top{background:var(--sun);color:#2a1d05;width:26px;height:26px;font-size:13px}
 .rkkey{display:inline-flex;align-items:center;gap:5px;margin-left:8px}
 .rkkey b{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--sun);color:#2a1d05;font:800 10.5px var(--sans)}
+
+/* the numbered best starts may be wider than their half-hour cell: the strip no longer clips them, its corners are rounded on the end cells */
+.track.every{overflow:visible}
+.track.every .cell:first-child{border-radius:10px 0 0 10px}
+.track.every .cell:last-child{border-radius:0 10px 10px 0}
+.track.every .cell.pick{overflow:visible;z-index:2}
+.track.every .cell.pick .rk{position:relative;flex:none}
+.track.every .rk{width:20px;height:20px;font-size:11.5px}
+.track.every .rk.top{width:24px;height:24px;font-size:12.5px}
