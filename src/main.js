@@ -1,22 +1,22 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=c4ee3bc578";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=c4ee3bc578";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=c4ee3bc578";
-import { API_BASE, SEED_URL } from "./config.js?v=c4ee3bc578";
-import { fetchHeadlines, ago } from "./news.js?v=c4ee3bc578";
-import { parseAsk } from "./ask.js?v=c4ee3bc578";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=c4ee3bc578";
-import { buildIcs } from "./ics.js?v=c4ee3bc578";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=c4ee3bc578";
-import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=c4ee3bc578";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=c4ee3bc578";
-import { saveLast, readLast } from "./last.js?v=c4ee3bc578";
-import { sheetFor, sayLine } from "./zonesheet.js?v=c4ee3bc578";
-import { createMap } from "./map.js?v=c4ee3bc578";
-import { pinPoint } from "./geo.js?v=c4ee3bc578";
-import { sunTimes } from "./sun.js?v=c4ee3bc578";
-import { icon, moodOf } from "./icons.js?v=c4ee3bc578";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=c4ee3bc578";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=c4ee3bc578";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=01ea3cfb84";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=01ea3cfb84";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=01ea3cfb84";
+import { API_BASE, SEED_URL } from "./config.js?v=01ea3cfb84";
+import { fetchHeadlines, ago } from "./news.js?v=01ea3cfb84";
+import { parseAsk } from "./ask.js?v=01ea3cfb84";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=01ea3cfb84";
+import { buildIcs } from "./ics.js?v=01ea3cfb84";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=01ea3cfb84";
+import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=01ea3cfb84";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=01ea3cfb84";
+import { saveLast, readLast } from "./last.js?v=01ea3cfb84";
+import { sheetFor, sayLine } from "./zonesheet.js?v=01ea3cfb84";
+import { createMap } from "./map.js?v=01ea3cfb84";
+import { pinPoint } from "./geo.js?v=01ea3cfb84";
+import { sunTimes } from "./sun.js?v=01ea3cfb84";
+import { icon, moodOf } from "./icons.js?v=01ea3cfb84";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=01ea3cfb84";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=01ea3cfb84";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -398,8 +398,9 @@ const VERDICT = ["Everyone in working hours", "Everyone awake; someone early or 
 /** What ranks the starts: the day's bands. */
 const bestOpts = () => ({ bands: bands(), conflicts: () => 0 });
 
-/** The "Everyone" row: each half hour coloured by how kind a meeting starting then is to the worst-placed person, with the best starts marked.
- *  Tap or drag anywhere on it, or tap a time in its label, to move the meeting there. */
+/** The "Everyone" row: each half hour coloured by how kind a meeting starting then is to the worst-placed person. The best starts are
+ *  numbered 1, 2, 3 on the strip; the label says how the chosen time is for everyone, and one button jumps to the best time and then
+ *  steps to the next best. Tap or drag anywhere on the strip to move the meeting by hand. */
 function renderBest(ds) {
   const name = $("everyName"), track = $("everyTrack"); if (!name || !track) return;
   name.replaceChildren(); track.replaceChildren();
@@ -409,22 +410,19 @@ function renderBest(ds) {
     const startMs = ds + i * STEP, sc = windowScore(zs, startMs, state.durMin, bands());
     const c = el("div", "cell t" + sc.worst);
     c.title = `${clock(tz0, startMs)} ${state.places[0].name}: ${VERDICT[sc.worst]}`;
-    if (pick.has(i)) { const r = pick.get(i); c.classList.add("pick"); c.append(el("span", r === 0 ? "bst" : "alt", r === 0 ? "\u2605" : "\u25CF")); }
+    if (pick.has(i)) { c.classList.add("pick"); c.append(el("span", "rk" + (pick.get(i) === 0 ? " top" : ""), String(pick.get(i) + 1))); }
     track.append(c);
   }
   name.append(el("div", "nm", "Everyone"));
-  const lt = el("div", "lt");
-  if (!best.length) lt.textContent = "";
-  else if (!best[0].comfortable) lt.append(el("span", "nope", "No easy time"));
-  else best.forEach((b, r) => {
-    const btn = el("button", "tbtn" + (r === 0 ? " top" : "")); btn.type = "button";
-    btn.textContent = (r === 0 ? "\u2605 " : "") + clock(tz0, b.startMs);
-    btn.title = `${clock(tz0, b.startMs)} ${state.places[0].name}: ${VERDICT[b.worst]}`;
-    btn.addEventListener("click", e => { e.stopPropagation(); setSlot(b.i); centerMeet(); });
-    lt.append(btn);
-  });
-  if (best.length && !best[0].comfortable) best.slice(0, 1).forEach(b => { const btn = el("button", "tbtn top"); btn.type = "button"; btn.textContent = "\u2605 " + clock(tz0, b.startMs); btn.title = VERDICT[b.worst]; btn.addEventListener("click", e => { e.stopPropagation(); setSlot(b.i); centerMeet(); }); lt.append(" ", btn); });
-  name.append(lt);
+  const now = windowScore(zs, state.startMs, state.durMin, bands()), cur = best.findIndex(b => b.startMs === state.startMs);
+  name.append(el("div", "ev w" + now.worst, VERDICT[now.worst]));
+  if (best.length) {
+    const next = best[(cur + 1) % best.length], btn = el("button", "tbtn top"); btn.type = "button";
+    btn.textContent = cur < 0 ? `Best time: ${clock(tz0, best[0].startMs)}` : best.length > 1 ? `Best ${cur + 1} of ${best.length} · next \u203a` : "This is the best time";
+    btn.title = cur < 0 ? "Move the meeting to the best start" : "Move the meeting to the next best start";
+    btn.addEventListener("click", e => { e.stopPropagation(); if (cur < 0 || best.length > 1) { setSlot(next.i); centerMeet(); } });
+    name.append(btn);
+  }
 }
 
 function renderHowto(ms) {
