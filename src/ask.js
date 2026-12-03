@@ -18,7 +18,25 @@ const FILLER = new Set(("what whats what's is are the a an best good time times 
 const DELIM = /\s*(?:,|;|&|\+|\band\b|\bwith\b|\bfrom\b|\bto\b|\bin\b|\bbetween\b|\bvs\.?\b|\bversus\b|\bnear\b|\bat\b|\bon\b|\bfor\b)\s*/;
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const LENGTHS = [30, 60, 90, 120];
-const MT = "\u0001T", MD = "\u0001D";                         // markers left where the time and the day were
+const MT = "\u0001T", MD = "\u0001D", MZ = "\u0001Z";                         // markers left where the time and the day were
+
+/* A time zone named in the words: "11am mountain time", "9am gmt", "3pm utc+8", "10am est". Ambiguous names (CST, IST, BST) are left out on
+ * purpose: they would be a guess. A named region is a real zone (so summer time is right on the date); an abbreviation is a fixed offset. */
+const ABBR = { gmt: 0, utc: 0, wet: 0, west: 60, cet: 60, cest: 120, eet: 120, eest: 180, msk: 180, est: -300, edt: -240, mst: -420, mdt: -360, pst: -480, pdt: -420, akst: -540, hst: -600,
+  jst: 540, kst: 540, hkt: 480, sgt: 480, awst: 480, acst: 570, aest: 600, aedt: 660, nzst: 720, nzdt: 780, sast: 120 };
+const NAMED = { "central european": "Europe/Berlin", eastern: "America/New_York", central: "America/Chicago", mountain: "America/Denver", pacific: "America/Los_Angeles",
+  atlantic: "America/Halifax", british: "Europe/London", greenwich: "UTC" };
+const sgn = (m, h, mm) => (m === "-" || m === "\u2212" ? -1 : 1) * (+h * 60 + (mm ? +mm : 0));
+function takeZone(s) {
+  let m = s.match(/\b(utc|gmt)\s*([+\-\u2212])\s*(\d{1,2})(?::?(\d{2}))?\b/);
+  if (m) { const off = sgn(m[2], m[3], m[4]); if (Math.abs(off) <= 14 * 60) return { s: s.slice(0, m.index) + " " + MZ + " " + s.slice(m.index + m[0].length), zone: { label: `${m[1].toUpperCase()}${off < 0 ? "-" : "+"}${Math.floor(Math.abs(off) / 60)}${Math.abs(off) % 60 ? ":" + String(Math.abs(off) % 60).padStart(2, "0") : ""}`, offsetMin: off } }; }
+  m = s.match(/\b(central european|eastern|central|mountain|pacific|atlantic|british|greenwich)\s+(?:mean\s+|standard\s+|daylight\s+|summer\s+)?time\b/);
+  if (m) return { s: s.slice(0, m.index) + " " + MZ + " " + s.slice(m.index + m[0].length), zone: { label: `${nice1(m[1])} time`, tz: NAMED[m[1]] } };
+  m = s.match(new RegExp("\\b(" + Object.keys(ABBR).join("|") + ")\\b"));
+  if (m) return { s: s.slice(0, m.index) + " " + MZ + " " + s.slice(m.index + m[0].length), zone: { label: m[1].toUpperCase(), offsetMin: ABBR[m[1]] } };
+  return { s, zone: null };
+}
+const nice1 = w => w.replace(/\b\p{L}/gu, c => c.toUpperCase());
 
 const nearest = m => LENGTHS.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
 
@@ -67,14 +85,17 @@ export function parseAsk(text) {
   const peek = { time: takeTime(s).time, day: takeDay(s).day };
   if (!TRIGGER.test(s) && !peek.time && !peek.day) return null;
   const L = takeLength(s); s = L.s;
-  const T = takeTime(s); s = T.s;
+  const Zr = takeZone(s);                                   // the zone is taken before the time, so "utc+5:30" is not read as 05:30
+  let T = takeTime(Zr.s), zone = Zr.zone;
+  if (!T.time) { T = takeTime(s); zone = null; } else s = Zr.s;      // a zone with no time beside it is not a conversion
+  s = T.s;
   const D = takeDay(s); s = D.s;
 
   // Walk the text in order. Each stretch between markers splits into names on the delimiters.
   const places = []; let timeFor = null, lastPlaceBeforeTime = -1, afterTime = false;
-  for (const chunk of s.split(new RegExp(`(${MT}|${MD})`))) {
+  for (const chunk of s.split(new RegExp(`(${MT}|${MD}|${MZ})`))) {
     if (chunk === MT) { afterTime = true; if (lastPlaceBeforeTime >= 0 && timeFor === null) timeFor = lastPlaceBeforeTime; continue; }
-    if (chunk === MD) continue;
+    if (chunk === MD || chunk === MZ) continue;
     const pieces = chunk.split(DELIM);
     const joined = chunk.trim();
     pieces.forEach((piece, k) => {
@@ -96,7 +117,7 @@ export function parseAsk(text) {
   // "montreal time now", "what time is it in montreal", "time in montreal": no time, day or length, and no wish to plan, only to look
   const now = !T.time && !D.day && !L.durMin && places.length >= 1 && /\b(now|currently|current|time|clock)\b/.test(raw.toLowerCase())
     && !/\b(best|good|when|meet|meeting|meetings|call|calls|schedule|between|chat|talk|vs|versus)\b/.test(raw.toLowerCase());
-  return { places, time: T.time, timeFor, day: D.day, durMin: L.durMin, replace: !now && places.length >= 2, now };
+  return { places, time: T.time, timeFor, day: D.day, durMin: L.durMin, replace: !now && !zone && places.length >= 2, now, zone };
 }
 
 /** A few places typed in one box, "montreal, senj, johannesburg" (commas, semicolons or lines): the names, or null for fewer than two.

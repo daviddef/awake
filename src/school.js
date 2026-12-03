@@ -3,7 +3,7 @@
  * About 30 countries have a list (most of Europe, Mexico, South Africa); a country without a file is "not listed", never "no break".
  * A place here has a country but no region, so a break carries how widely it applies: "n" the whole country, "m" most regions, "r" some.
  * Years covered: 2026 to 2028. Public holidays are in holidays.js. */
-import { partsAt } from "./zones.js?v=d86f5a2f20";
+import { partsAt } from "./zones.js?v=bd9e04b6dc";
 
 const docs = new Map();                              // country code -> Promise<doc|null>, one fetch per country per session
 const keyOf = (y, mo, d) => `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;

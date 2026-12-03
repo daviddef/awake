@@ -1,22 +1,22 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=d86f5a2f20";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=d86f5a2f20";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=d86f5a2f20";
-import { API_BASE, SEED_URL } from "./config.js?v=d86f5a2f20";
-import { fetchHeadlines, ago } from "./news.js?v=d86f5a2f20";
-import { parseAsk, splitList } from "./ask.js?v=d86f5a2f20";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=d86f5a2f20";
-import { buildIcs } from "./ics.js?v=d86f5a2f20";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=d86f5a2f20";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=d86f5a2f20";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=d86f5a2f20";
-import { saveLast, readLast } from "./last.js?v=d86f5a2f20";
-import { sheetFor, sayLine } from "./zonesheet.js?v=d86f5a2f20";
-import { createMap } from "./map.js?v=d86f5a2f20";
-import { pinPoint } from "./geo.js?v=d86f5a2f20";
-import { sunTimes } from "./sun.js?v=d86f5a2f20";
-import { icon, moodOf } from "./icons.js?v=d86f5a2f20";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=d86f5a2f20";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=d86f5a2f20";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=bd9e04b6dc";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=bd9e04b6dc";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=bd9e04b6dc";
+import { API_BASE, SEED_URL } from "./config.js?v=bd9e04b6dc";
+import { fetchHeadlines, ago } from "./news.js?v=bd9e04b6dc";
+import { parseAsk, splitList } from "./ask.js?v=bd9e04b6dc";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=bd9e04b6dc";
+import { buildIcs } from "./ics.js?v=bd9e04b6dc";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=bd9e04b6dc";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=bd9e04b6dc";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=bd9e04b6dc";
+import { saveLast, readLast } from "./last.js?v=bd9e04b6dc";
+import { sheetFor, sayLine } from "./zonesheet.js?v=bd9e04b6dc";
+import { createMap } from "./map.js?v=bd9e04b6dc";
+import { pinPoint } from "./geo.js?v=bd9e04b6dc";
+import { sunTimes } from "./sun.js?v=bd9e04b6dc";
+import { icon, moodOf } from "./icons.js?v=bd9e04b6dc";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=bd9e04b6dc";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=bd9e04b6dc";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -669,6 +669,7 @@ $("q").addEventListener("blur", () => setTimeout(closeResults, 120));
 const nice = n => n.replace(/\b\p{L}/gu, c => c.toUpperCase());
 function describeAsk(a) {
   if (a.now) return `show the time now in ${a.places.map(nice).join(", ")}`;
+  if (a.zone) { const t = `${String(a.time.h).padStart(2, "0")}:${String(a.time.m).padStart(2, "0")}`; return `${t} ${a.zone.label}${a.day ? " " + (a.day.kind === "weekday" ? (a.day.next ? "next " : "on ") + ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][a.day.dow] : a.day.kind) : ""} → show it in ${a.places.length ? nice(a.places[0]) : "your time"}`; }
   const bits = [];
   if (a.places.length) bits.push(a.replace ? `show ${a.places.map(nice).join(", ")}` : `add ${a.places.map(nice).join(", ")}`);
   if (a.time) { const t = `${String(a.time.h).padStart(2, "0")}:${String(a.time.m).padStart(2, "0")}`; bits.push(`at ${t} ${a.timeFor != null && a.places[a.timeFor] ? "in " + nice(a.places[a.timeFor]) : "your first place's time"}`); }
@@ -680,7 +681,7 @@ function describeAsk(a) {
 function renderAsk(a) {
   const ul = $("results"); ul.replaceChildren(); picks = [{ ask: a }]; active = 0;
   const li = el("li"); li.setAttribute("role", "option"); li.id = "r0"; li.setAttribute("aria-selected", "true");
-  li.append(el("span", "nm", a.now ? "Time now" : "Plan it"), el("span", "sub", describeAsk(a) + " · press Enter"));
+  li.append(el("span", "nm", a.now ? "Time now" : a.zone ? "Convert" : "Plan it"), el("span", "sub", describeAsk(a) + " · press Enter"));
   li.addEventListener("pointerdown", e => { e.preventDefault(); choose(0); });
   ul.append(li); ul.hidden = false; $("q").setAttribute("aria-expanded", "true"); setSource("");
 }
@@ -713,6 +714,31 @@ async function runAsk(a) {
     const un = el("button", "linkbtn", "Undo"); un.type = "button";
     un.addEventListener("click", () => { state.places = undo.places; state.startMs = undo.startMs; state.durMin = undo.durMin; $("dur").value = String(undo.durMin); state.live = undo.live; syncLive(); setSource(""); renderBoard(); });
     $("source").replaceChildren(document.createTextNode(`${lines.join(" ")} ${notes.join(" ")} `), un);
+    return;
+  }
+  if (a.zone && a.time) {                                   // "11am gmt", "11am mountain time in tokyo": that time in the named zone, shown where it falls for me and for the place named
+    const nowZ = Date.now(), z = a.zone;
+    const midZ = k => {                                     // the start of the zone's day, k days from its today (the asked day applied)
+      let kk = k + (a.day && a.day.kind === "tomorrow" ? 1 : 0);
+      const parts = z.tz ? partsAt(z.tz, nowZ) : (d => ({ y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate() }))(new Date(nowZ + z.offsetMin * 60000));
+      if (a.day && a.day.kind === "weekday") { kk += a.day.next ? 1 : 0; while (new Date(Date.UTC(parts.y, parts.mo - 1, parts.d + kk)).getUTCDay() !== a.day.dow) kk++; }
+      const t = new Date(Date.UTC(parts.y, parts.mo - 1, parts.d + kk));
+      return z.tz ? zonedMidnight(z.tz, t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()) : t.getTime() - z.offsetMin * 60000;
+    };
+    let ms = midZ(0) + (a.time.h * 60 + a.time.m) * 60000;
+    if (!a.day && ms + state.durMin * 60000 <= nowZ) ms = midZ(1) + (a.time.h * 60 + a.time.m) * 60000;   // already past there today: the next one
+    ms = Math.round(ms / STEP) * STEP;
+    const ti = a.places.length && chosen[0] ? Math.max(0, state.places.findIndex(q => sameP(q, chosen[0]))) : 0;
+    state.live = false; syncLive();
+    if (a.durMin) { state.durMin = a.durMin; $("dur").value = String(a.durMin); }
+    state.startMs = ms; renderBoard();
+    const tzA = state.places[0].timeZone, tzB = state.places[ti].timeZone, hhmm = `${String(a.time.h).padStart(2, "0")}:${String(a.time.m).padStart(2, "0")}`;
+    const at = (pl, tz) => `${clock(tz, ms)}, ${fmtDay(tz, ms)} in ${pl.name}`;
+    const parts = [`${hhmm} ${z.label} is ${at(state.places[ti], tzB)}${ti === 0 ? " (your first place)" : ""}`];
+    if (ti !== 0) parts.push(`${at(state.places[0], tzA)} (your first place)`);
+    const unZ = el("button", "linkbtn", "Undo"); unZ.type = "button";
+    unZ.addEventListener("click", () => { state.places = undo.places; state.startMs = undo.startMs; state.durMin = undo.durMin; $("dur").value = String(undo.durMin); state.live = undo.live; syncLive(); setSource(""); renderBoard(); });
+    $("source").replaceChildren(document.createTextNode(`${parts.join("; ")}. ${notes.join(" ")} `), unZ);
     return;
   }
   const target = a.timeFor != null && chosen[a.timeFor] ? Math.max(0, state.places.findIndex(q => sameP(q, chosen[a.timeFor]))) : 0;

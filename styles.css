@@ -549,3 +549,13 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 
 /* the frame starts at the first place; its time label stays up on the hour axis */
 .meet .lbl{top:calc(-25px - var(--up, 0px))}
+
+/* wide screens: the one-hour arrows sit outside the map, in its side gutters, level with its middle */
+@media (min-width:641px){
+  .stage.hasmap .map{margin:0 44px}
+  .stage.hasmap .finder{left:58px;width:min(640px,calc(100% - 88px - 84px))}
+  .stage.hasmap .rail{right:58px}
+  .chip{left:58px}
+  .edge{width:36px;height:76px}
+  .edge-l{left:2px}.edge-r{right:2px}
+}
