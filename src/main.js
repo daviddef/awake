@@ -1,24 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=55595b6219";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=55595b6219";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=55595b6219";
-import { API_BASE, SEED_URL } from "./config.js?v=55595b6219";
-import { fetchHeadlines, ago } from "./news.js?v=55595b6219";
-import { greetingsText, greetingsFor } from "./greetings.js?v=55595b6219";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=55595b6219";
-import { parseAsk, splitList } from "./ask.js?v=55595b6219";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=55595b6219";
-import { buildIcs } from "./ics.js?v=55595b6219";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=55595b6219";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=55595b6219";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=55595b6219";
-import { saveLast, readLast } from "./last.js?v=55595b6219";
-import { sheetFor } from "./zonesheet.js?v=55595b6219";
-import { createMap } from "./map.js?v=55595b6219";
-import { pinPoint } from "./geo.js?v=55595b6219";
-import { sunTimes } from "./sun.js?v=55595b6219";
-import { icon, moodOf } from "./icons.js?v=55595b6219";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=55595b6219";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=55595b6219";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=6e4498311a";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=6e4498311a";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=6e4498311a";
+import { API_BASE, SEED_URL } from "./config.js?v=6e4498311a";
+import { fetchHeadlines, ago } from "./news.js?v=6e4498311a";
+import { greetingsText, greetingsFor } from "./greetings.js?v=6e4498311a";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=6e4498311a";
+import { parseAsk, splitList } from "./ask.js?v=6e4498311a";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=6e4498311a";
+import { buildIcs } from "./ics.js?v=6e4498311a";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=6e4498311a";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=6e4498311a";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=6e4498311a";
+import { saveLast, readLast } from "./last.js?v=6e4498311a";
+import { sheetFor } from "./zonesheet.js?v=6e4498311a";
+import { createMap } from "./map.js?v=6e4498311a";
+import { pinPoint } from "./geo.js?v=6e4498311a";
+import { sunTimes } from "./sun.js?v=6e4498311a";
+import { icon, moodOf } from "./icons.js?v=6e4498311a";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=6e4498311a";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=6e4498311a";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -40,19 +40,34 @@ let seed = [];
 /* ---------- derived values ---------- */
 const anchor = () => state.places[0] && state.places[0].timeZone;
 function dayParts() { const p = partsAt(anchor(), state.startMs); return { y: p.y, mo: p.mo, d: p.d }; }
-function dayStart() { const { y, mo, d } = dayParts(); return zonedMidnight(anchor(), y, mo, d); }
-const slotIndex = () => Math.max(0, Math.min(SLOTS - 1, Math.round((state.startMs - dayStart()) / STEP)));
+/** The timeline's 24 hours. When the meeting is in the next 24 hours they run from the half hour we are in, so "now" is at the very left and
+ *  nothing already gone by is drawn; for any other day they run from that day's midnight. It is fixed when the board is drawn (WIN) and
+ *  only moves when the board is drawn again. */
+let WIN = null;
+function computeWin() {
+  if (!anchor() || state.startMs == null) return 0;
+  const nowSlot = Math.floor(Date.now() / STEP) * STEP;
+  if (state.startMs >= nowSlot && state.startMs < nowSlot + SLOTS * STEP) return nowSlot;
+  const { y, mo, d } = dayParts(); return zonedMidnight(anchor(), y, mo, d);
+}
+function dayStart() { return WIN !== null ? WIN : computeWin(); }
+/** True at the half hours that start an hour on the first place's clock. */
+const isHour = (ds, i) => partsAt(anchor(), ds + i * STEP).mi === 0;
+const slotIndex = () => Math.max(0, Math.min(SLOTS - 1, (state.live ? Math.floor : Math.round)((state.startMs - dayStart()) / STEP)));   // live: the half hour we are in
 /* "Show only reasonable": the half hours when anyone would be asleep, up very early or out late (a tier above 1) are left out of both views.
  * SM maps a slot of the day (0..47) to its place among the shown ones. If no half hour suits everyone, every half hour is shown and a note says so. */
-let onlyOk = false; try { onlyOk = localStorage.getItem("awake-ok") === "1"; } catch { /* private window */ }
+let onlyOk = true; try { if (localStorage.getItem("awake-ok") === "0") onlyOk = false; } catch { /* private window */ }   // on unless this visitor switched it off
 let SM = { list: Array.from({ length: SLOTS }, (_, i) => i), pos: Array.from({ length: SLOTS }, (_, i) => i), n: SLOTS, on: false, none: false };
 function slotMap() {
   const all = Array.from({ length: SLOTS }, (_, i) => i);
-  let list = all, none = false, relaxed = false;
-  if (onlyOk && state.places.length && state.startMs != null) {
+  const ds = state.places.length && state.startMs != null ? dayStart() : 0, now = Date.now();
+  let base = ds ? all.filter(i => ds + (i + 1) * STEP > now) : all;   // a half hour that is already over is not shown
+  if (!base.length) base = all;                                       // a day wholly in the past is shown as it is
+  let list = base, none = false, relaxed = false;
+  if (onlyOk && ds) {
     // The hardest hour anyone has at each half hour. If none is reasonable for everyone (3 or more places far apart), keep the least bad ones.
-    const ds = dayStart(), w = all.map(i => Math.max(...state.places.map(p => tierAt(p.timeZone, ds + i * STEP, bands())))), m = Math.min(...w), lim = Math.max(1, m);
-    if (m >= 3) none = true; else { list = all.filter(i => w[i] <= lim); relaxed = m > 1; }
+    const w = base.map(i => Math.max(...state.places.map(p => tierAt(p.timeZone, ds + i * STEP, bands())))), m = Math.min(...w), lim = Math.max(1, m);
+    if (m >= 3) none = true; else { list = base.filter((i, k) => w[k] <= lim); relaxed = m > 1; }
   }
   const pos = new Array(SLOTS).fill(-1); list.forEach((sl, k) => { pos[sl] = k; });
   SM = { list, pos, n: list.length, on: onlyOk && !none, none: onlyOk && none, relaxed };
@@ -65,7 +80,7 @@ function nowFrac(ds) { const x = (Date.now() - ds) / STEP, i = Math.floor(x); re
 /** What the Everyone strip shows for a half hour: the hardest moment anyone has in that clock hour (both halves, when both are shown).
  *  The same rule picks the hours "Reasonable" keeps, so the strip and the filter always agree. */
 const instWorst = (ds, j) => Math.max(...state.places.map(p => tierAt(p.timeZone, ds + j * STEP, bands())));
-const hourTier = (ds, i) => { const a = i - (i % 2); return SM.pos[a] >= 0 && SM.pos[a + 1] >= 0 ? Math.max(instWorst(ds, a), instWorst(ds, a + 1)) : instWorst(ds, i); };
+const hourTier = (ds, i) => { const a = isHour(ds, i) ? i : i - 1; return SM.pos[a] >= 0 && SM.pos[a + 1] >= 0 ? Math.max(instWorst(ds, a), instWorst(ds, a + 1)) : instWorst(ds, i); };
 const fmtDay = (tz, ms) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(ms);
 const zones = () => state.places.map(p => p.timeZone);
 /** Which day it is there, said against the first place's day: "tomorrow" when their date is one ahead of yours, "yesterday" when one behind. */
@@ -151,10 +166,14 @@ function renderBoard() {
   board.replaceChildren();
   if (!state.places.length) { board.append(el("p", "empty-board", "Add a place to begin.")); return; }
   sortEastToWest();
+  WIN = computeWin();
   const ds = dayStart(), anchorTz = anchor();
   slotMap(); $("oknote").hidden = !(SM.none || SM.relaxed);
   $("oknote").textContent = SM.none ? "Someone is asleep at every hour, so every hour is shown." : "No hour is fully reasonable for everyone, so these are the least bad: someone is up very early or late.";
-  if (SM.on && SM.pos[slotIndex()] < 0) { state.live = false; syncLive(); state.startMs = ds + SM.list[nearV(slotIndex())] * STEP; }   // the meeting must sit on a shown hour
+  if (SM.pos[slotIndex()] < 0) {                                // the meeting sits on a shown half hour: the next one. If none is left, it stays and the frame is not drawn.
+    const cur = slotIndex(), next = SM.list.find(sl => sl >= cur);
+    if (next !== undefined) { state.live = false; syncLive(); state.startMs = ds + next * STEP; }
+  }
   const shown = i => SM.pos[i] >= 0, gapAt = i => i > 0 && shown(i) && !shown(i - 1) && SM.pos[i] > 0;
   const names = el("div", "names"), tracks = el("div", "tracks");
   const rh = "60px";
@@ -162,9 +181,11 @@ function renderBoard() {
 
   const axis = el("div", "axis");
   axis.style.setProperty("--n", String(SM.n));
-  SM.list.forEach(i => {                                      // a label at every second hour of the first place's day, as wide as the room before the next one
-    if (i % 4) return;
-    const k = SM.pos[i], next = SM.list.find(j => j > i && j % 4 === 0), span = next === undefined ? SM.n - k : Math.min(4, SM.pos[next] - k);
+  const labelAt = i => { const q = partsAt(anchorTz, ds + i * STEP); return q.mi === 0 && q.h % 2 === 0; };        // every second hour on the first place's clock
+  const marks = SM.list.filter(labelAt);
+  if (SM.list.length && !marks.includes(SM.list[0]) && (!marks.length || SM.pos[marks[0]] >= 3)) marks.unshift(SM.list[0]);   // the first column says where the line starts
+  marks.forEach((i, m) => {
+    const k = SM.pos[i], next = marks[m + 1], span = next === undefined ? Math.min(4, SM.n - k) : Math.min(4, SM.pos[next] - k);
     const sp = el("span", "", clock(anchorTz, ds + i * STEP)); sp.style.left = (k / SM.n * 100) + "%"; sp.style.width = (span / SM.n * 100) + "%"; axis.append(sp);
   });
   tracks.append(axis);
@@ -283,12 +304,12 @@ function renderVBoard() {
   const body = el("div", "vbody");
   const cols = el("div", "vcols");
   const gut = el("div", "vcol vgut"), gapAt = i => i > 0 && SM.pos[i] > 0 && SM.pos[i - 1] < 0;
-  for (const i of SM.list) { const c = el("div", "vc"); if (gapAt(i)) c.classList.add("gap"); if (i % 2 === 0) { c.append(el("span", "", clock(tz0, ds + i * STEP))); if (SM.pos[i + 1] >= 0) c.classList.add("h1"); } gut.append(c); }
+  for (const i of SM.list) { const c = el("div", "vc"); if (gapAt(i)) c.classList.add("gap"); if (isHour(ds, i) || i === SM.list[0]) { c.append(el("span", "", clock(tz0, ds + i * STEP))); if (isHour(ds, i) && SM.pos[i + 1] >= 0) c.classList.add("h1"); } gut.append(c); }
   const ev = el("div", "vcol vevery");
   for (const i of SM.list) {
     const t = hourTier(ds, i), c = el("div", "vc t" + t);
-    if (gapAt(i)) c.classList.add("gap"); if (i % 2 === 0 && SM.pos[i + 1] >= 0) c.classList.add("h1");
-    c.title = `${clock(tz0, ds + (i - (i % 2)) * STEP)} ${state.places[0].name}: ${VERDICT[t]}`; ev.append(c);
+    if (gapAt(i)) c.classList.add("gap"); if (isHour(ds, i) && SM.pos[i + 1] >= 0) c.classList.add("h1");
+    c.title = `${clock(tz0, ds + (isHour(ds, i) ? i : i - 1) * STEP)} ${state.places[0].name}: ${VERDICT[t]}`; ev.append(c);
   }
   const best = bestStarts(zs, ds, state.durMin, 3, bestOpts()).filter(b => SM.pos[b.i] >= 0);
   best.forEach((b, r) => {
@@ -522,7 +543,7 @@ function refreshSheet(idx, refocus) {
   if (sheetRaf) return;
   sheetRaf = requestAnimationFrame(() => {
     sheetRaf = 0; const body = $("sheet-body"), dlg = $("sheet"), y = body.scrollTop, yd = dlg.scrollTop, pend = sheetPending; sheetPending = null;
-    if (pend) { if (dayStart() !== pend.before) renderBoard(); else renderMeet(); }
+    if (pend) { if (computeWin() !== pend.before) renderBoard(); else renderMeet(); }
     openSheet(idx); body.scrollTop = y; dlg.scrollTop = yd;
     if (refocus && !sheetDrag) { const st = body.querySelector(".rstrip.slide"); st && st.focus({ preventScroll: true }); }
   });
@@ -706,7 +727,7 @@ function skyIcon(m) {
 const VERDICT = ["Everyone in working hours", "Everyone awake; someone early or in the evening", "Someone is up very early or late", "Someone is asleep"];
 
 /** What ranks the starts: the day's bands. */
-const bestOpts = () => ({ bands: bands(), conflicts: () => 0 });
+const bestOpts = () => ({ bands: bands(), conflicts: () => 0, notBefore: Math.ceil(Date.now() / STEP) * STEP });   // only starts from the next half hour on are offered as best times
 
 /** The "Everyone" row: each half hour coloured by how kind a meeting starting then is to the worst-placed person. The best starts are
  *  numbered 1, 2, 3 on the strip; the label says how the chosen time is for everyone, and one button jumps to the best time and then
@@ -717,7 +738,8 @@ function drawBands(everyTrack, ds, zs, tz0) {
   const tracks = everyTrack.parentElement; if (!tracks) return;
   tracks.querySelectorAll(".bestband").forEach(n => n.remove());
   const worst = [];
-  for (let i = 0; i < SLOTS; i++) worst.push(windowScore(zs, ds + i * STEP, state.durMin, bands()).worst);
+  const nb = bestOpts().notBefore;
+  for (let i = 0; i < SLOTS; i++) worst.push(ds + i * STEP < nb ? 9 : windowScore(zs, ds + i * STEP, state.durMin, bands()).worst);   // past starts are not shaded as best
   const tier = Math.min(...worst);
   if (tier > 2) return;                                  // even the best start has someone asleep: nothing to shade
   const lenSlots = Math.ceil(state.durMin * 60000 / STEP), top = everyTrack.offsetTop;
@@ -822,7 +844,7 @@ function chooseStart(keep) {
   if (!tz) return;
   if (state.live) { state.startMs = nowStart(); return; }
   if (keep != null) { const p = partsAt(tz, keep); state.startMs = zonedMidnight(tz, p.y, p.mo, p.d) + Math.round((keep - zonedMidnight(tz, p.y, p.mo, p.d)) / STEP) * STEP; return; }
-  const t = partsAt(tz, Date.now()), ds = zonedMidnight(tz, t.y, t.mo, t.d);
+  const ds = Math.floor(Date.now() / STEP) * STEP;                 // the next 24 hours
   state.startMs = (bestStarts(zones(), ds, state.durMin, 1, bestOpts())[0] || { startMs: ds + 18 * STEP }).startMs;
 }
 
@@ -1042,13 +1064,13 @@ function setLocalTime(tz, h, m) {
   const p = partsAt(tz, state.startMs), before = dayStart();
   state.live = false; syncLive();
   state.startMs = zonedMidnight(tz, p.y, p.mo, p.d) + (h * 60 + m) * 60000;
-  if (dayStart() !== before) renderBoard(); else renderMeet();   // the same day keeps the box you are typing in
+  if (computeWin() !== before) renderBoard(); else renderMeet();   // the same window keeps the box you are typing in
 }
 function stepHours(n) {
   if (state.startMs == null) return;
   state.live = false; syncLive();
   const before = dayStart(); state.startMs += n * 3600000;
-  if (dayStart() !== before) renderBoard(); else renderMeet();
+  if (computeWin() !== before) renderBoard(); else renderMeet();
 }
 $("earlier").addEventListener("click", () => stepHours(-1));
 $("later").addEventListener("click", () => stepHours(1));
@@ -1208,12 +1230,13 @@ $("nowbtn").addEventListener("click", () => {
 });
 /** Each second the corner clock moves; each minute the meeting moves to the new minute and the pins, shadow and lists follow. */
 function tick() {
+  if (state.places.length && state.startMs != null && !state.live && computeWin() !== WIN) renderBoard();     // the window rolls on every half hour
   if (!state.live || !state.places.length || state.startMs == null) return;
   const s = nowStart();
   if (s !== state.startMs) {
     const before = dayStart();
     state.startMs = s;
-    if (dayStart() !== before) renderBoard(); else renderMeet();
+    if (computeWin() !== before) renderBoard(); else renderMeet();
     const ds = dayStart(), n = document.querySelector(".tracks .now"), nf = nowFrac(ds);
     if (n) { n.style.display = nf === null ? "none" : ""; if (nf !== null) n.style.left = (nf / SM.n * 100) + "%"; }
   }

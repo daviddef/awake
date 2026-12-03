@@ -765,3 +765,17 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .vgut .vc>span:not(.ri){text-align:center}
 .vc.h1>span:not(.ri){z-index:1}.vc.h1 .ri{z-index:1}
 .vopt:hover,.vopt:active{transform:translate(-50%,-50%)}.opt.mk:hover{transform:translate(-50%,-50%)}
+
+/* bigger numbers and marks: the hours must be readable at a glance */
+.cell{font-size:14px}.cell.t0,.cell.t1,.cell.t2,.cell.t3{font-weight:700}
+.axis{font-size:13px}.axis span{padding-left:5px}
+.cell.day>em{font-size:10.5px}
+.cell .ri,.cell .ri .ic{width:18px;height:18px}
+.vc{font-size:14px;font-weight:700}.vgut .vc{font-size:13px}
+.vc .ri,.vc .ri .ic{width:18px;height:18px}.vc.day em{font-size:10.5px}
+.foot .legend{font-size:13px}
+@media (max-width:560px){
+  .cell{font-size:13px}.axis{font-size:12px}
+  .vc{font-size:13.5px}.vgut .vc{font-size:12px}
+  .vc .ri,.vc .ri .ic{width:17px;height:17px}
+}
