@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="./styles.css?v=b5639e779d">
+<link rel="stylesheet" href="./styles.css?v=62d77d7c41">
 </head>
 <body>
 <header class="top">
@@ -20,7 +20,6 @@
       <label>Length
         <select id="dur"><option value="30">30 min</option><option value="60">1 hour</option><option value="90">90 min</option><option value="120">2 hours</option></select>
       </label>
-      <button id="nowbtn" type="button" class="ghost nowbtn" aria-pressed="true">Live now</button>
       <button id="copybtn" type="button" class="primary" aria-haspopup="dialog">Copy</button>
     </div>
   <button id="savebtn" class="ghost savebtn" type="button" aria-haspopup="dialog" aria-label="Save this group of places" title="Save this group of places"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
@@ -74,6 +73,7 @@
       <button id="vcols" type="button" aria-pressed="false" title="Places in columns, times down the page"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/></svg>Columns</button>
     </div>
       <button id="okonly" class="okonly" type="button" role="switch" aria-checked="false" title="Hide the half hours when anyone is asleep, up very early or out late (before 07:00 or from 22:00 their time)"><span class="sw2" aria-hidden="true"></span>Reasonable</button>
+      <button id="nowbtn" type="button" class="ghost nowbtn" aria-pressed="true" title="Put the meeting back at the present moment and keep it there">Live now</button>
     </div>
     <p id="oknote" class="fine oknote" hidden>No hour is reasonable for everyone, so every hour is shown.</p>
     <div class="scroller"><div id="board" class="board"></div></div>
@@ -181,6 +181,6 @@
           async src="//gc.zgo.at/count.js"></script>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script type="module" src="./src/main.js?v=b5639e779d"></script>
+<script type="module" src="./src/main.js?v=62d77d7c41"></script>
 </body>
 </html>
