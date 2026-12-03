@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="./styles.css?v=57d7bd379f">
+<link rel="stylesheet" href="./styles.css?v=1f2cba09e2">
 </head>
 <body>
 <header class="top">
@@ -29,6 +29,7 @@
     <button id="burger" class="ghost" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav id="menu" class="menu" aria-label="Menu" hidden>
       <button id="m-zones" type="button" role="menuitem">What do EST, GMT and UTC+10 mean?</button>
+      <button id="m-credits" type="button" role="menuitem">Credits and data sources</button>
     </nav>
   </div>
 </header>
@@ -66,14 +67,23 @@
     <div id="chip" class="chip glass" role="button" tabindex="0" title="Show the meeting in other time zones" hidden><b id="chipwhen"></b><span id="chipsub"></span></div>
   </section>
 
-  <section class="board-wrap" aria-label="Timeline">
+  <section id="boardwrap" class="board-wrap" aria-label="Timeline">
     <p id="modenote" class="fine modenote"></p>
-    <div class="legend" aria-hidden="true">
-      <i class="sw t0"></i>working hours <i class="sw t1"></i>early or evening <i class="sw t2"></i>very early or late <i class="sw t3"></i>night
-      <span class="dmkey"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M7 9a5 5 0 0 1 10 0v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z"/><path d="M10 4.2V3h4v1.2"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M4 11h16"/><path d="M7 20v-4M17 20v-4"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 3v7a2 2 0 0 0 4 0V3"/><path d="M8 3v18"/><path d="M17 3c-2 1.5-3 4-3 6.5 0 1.8 1 2.5 3 2.5v9"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 19V6"/><path d="M3 15h18v4"/><path d="M21 15v-2.5A2.5 2.5 0 0 0 18.5 10H11v5"/></svg>school drop-off, pick-up, dinner, bedtime (typical hours)</span>
-      <span class="bkey"><i></i>best time for everyone</span>
+    <div class="viewbar"><div class="viewsw" role="group" aria-label="How to lay out the timeline">
+      <button id="vrows" type="button" aria-pressed="true" title="Places in rows, times across"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Rows</button>
+      <button id="vcols" type="button" aria-pressed="false" title="Places in columns, times down the page"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/></svg>Columns</button>
     </div>
+      <button id="okonly" class="okonly" type="button" role="switch" aria-checked="false" title="Hide the half hours when anyone is asleep, up very early or out late (before 07:00 or from 22:00 their time)"><span class="sw2" aria-hidden="true"></span>Reasonable</button>
+    </div>
+    <p id="oknote" class="fine oknote" hidden>No hour is reasonable for everyone, so every hour is shown.</p>
     <div class="scroller"><div id="board" class="board"></div></div>
+    <div id="vboard" class="vboard" hidden></div>
+  </section>
+
+  <section id="newsall" class="newsall" aria-label="In the news" hidden>
+    <h2 class="nowh">In the news</h2>
+    <div id="newslist" class="newslist"></div>
+    <p class="fine">Headlines from the Guardian, matched on each place's name and country. Only places with a headline are listed.</p>
   </section>
 
 
@@ -143,13 +153,35 @@
   </div>
 </dialog>
 
+<dialog id="creditsdlg" class="sheet" aria-labelledby="credits-title">
+  <div class="sheet-card">
+    <header class="sheet-head">
+      <div class="sheet-id"><h2 id="credits-title">Credits and data sources</h2></div>
+      <button id="credits-close" type="button" class="ghost" aria-label="Close">×</button>
+    </header>
+    <div class="howto credits">
+      <p><b>Places and zones:</b> <a href="https://recordatlas.org">Record Atlas</a> (GeoNames, CC BY 4.0). Zone boundaries: timezone-boundary-builder via timezonefinder (ODbL).</p>
+      <p><b>Map:</b> satellite imagery by Esri, Maxar and Earthstar Geographics; map by Leaflet.</p>
+      <p><b>Weather:</b> <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), for the hour of the meeting.</p>
+      <p><b>School holidays:</b> <a href="https://www.openholidaysapi.org">OpenHolidays</a> (ODbL).</p>
+      <p><b>Headlines:</b> The Guardian's Open Platform, matched on each place's name and country.</p>
+      <p><b>Visits</b> are counted, with no cookies and nothing about you, by <a href="https://www.goatcounter.com">GoatCounter</a>: <span id="visits2">…</span>.</p>
+      <p class="fine">Zones are where a place is today. Hours are a planning guide, not a promise: school breaks are listed only for about 30 countries, so check term dates yourself elsewhere.</p>
+    </div>
+  </div>
+</dialog>
+
 <footer class="foot fine">
-  Places and zones: <a href="https://recordatlas.org">Record Atlas</a> (GeoNames, CC BY 4.0). Zone boundaries: timezone-boundary-builder via timezonefinder (ODbL).
-  Satellite imagery: Esri, Maxar, Earthstar Geographics; map: Leaflet. Weather: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), for the hour of the meeting. Zones are where a place is today. Hours are a planning guide, not a promise: school breaks are listed only for about 30 countries, so check term dates yourself elsewhere. School holiday data: <a href="https://www.openholidaysapi.org">OpenHolidays</a> (ODbL). Visits are counted, with no cookies and nothing about you, by <a href="https://www.goatcounter.com">GoatCounter</a>.
+  <div class="legend" aria-hidden="true">
+      <span class="lg"><i class="sw t0"></i>working hours</span> <span class="lg"><i class="sw t1"></i>early or evening</span> <span class="lg"><i class="sw t2"></i>very early or late</span> <span class="lg"><i class="sw t3"></i>night</span>
+      <span class="dmkey"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M7 9a5 5 0 0 1 10 0v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z"/><path d="M10 4.2V3h4v1.2"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M4 11h16"/><path d="M7 20v-4M17 20v-4"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 3v7a2 2 0 0 0 4 0V3"/><path d="M8 3v18"/><path d="M17 3c-2 1.5-3 4-3 6.5 0 1.8 1 2.5 3 2.5v9"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 19V6"/><path d="M3 15h18v4"/><path d="M21 15v-2.5A2.5 2.5 0 0 0 18.5 10H11v5"/></svg>school drop-off, pick-up, dinner, bedtime (typical hours)</span>
+      <span class="bkey"><i></i>best time for everyone</span>
+    </div>
+  <span id="visits"></span>
   <script data-goatcounter="https://awake.goatcounter.com/count"
           async src="//gc.zgo.at/count.js"></script>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script type="module" src="./src/main.js?v=57d7bd379f"></script>
+<script type="module" src="./src/main.js?v=1f2cba09e2"></script>
 </body>
 </html>

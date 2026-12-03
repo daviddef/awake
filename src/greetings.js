@@ -95,3 +95,8 @@ export function greetingsText(places) {
   const lines = [...byLang].map(([l, where]) => { const [name, hi, bye, ty] = LANGS[l]; return `• ${name} (${where.join(", ")}): hello, ${hi}; goodbye, ${bye}; thank you, ${ty}.`; });
   return ["A few words for good manners, in a language spoken where some of us are (a courtesy, not a guide: places often have more than one language):", ...lines].join("\n");
 }
+
+/** The polite words for one place's card: [{lang, hello, goodbye, thanks}], one per language the country offers (empty for English-only countries). */
+export function greetingsFor(place) {
+  return (COUNTRY_LANGS[String((place && place.country) || "").toUpperCase()] || []).filter(l => LANGS[l]).map(l => { const [lang, hello, goodbye, thanks] = LANGS[l]; return { lang, hello, goodbye, thanks }; });
+}

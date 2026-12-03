@@ -574,3 +574,181 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 #results .atme .dy{font:700 17px var(--serif);color:var(--ink)}
 /* the header, and so the burger menu, sits above the map */
 .top{position:relative;z-index:2000}
+
+/* the day bar on a place's card can be slid to move the meeting */
+.rstrip.slide{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.rstrip.slide:active{cursor:grabbing}
+.rstrip.slide:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.hero .rstrip.slide .rmeet{top:-6px;bottom:-6px;box-shadow:0 1px 4px rgba(0,0,0,.28)}
+
+/* day marks under the card's bar: school drop-off, pick-up, dinner, bedtime, at their typical hours */
+.rmarks{position:relative;height:30px;margin-top:6px}
+.rmk{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;border-radius:7px;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);overflow:hidden;min-width:0;pointer-events:auto}
+.rmk .ic{width:15px;height:15px;margin-top:2px;flex:none}
+.rmk em{font:600 9.5px/1 var(--sans);font-style:normal;letter-spacing:.01em;white-space:nowrap;opacity:.8}
+@media (max-width:560px){.rmk em{display:none}.rmarks{height:22px}}
+.dw.spacer{visibility:hidden}
+.hnote.wxnow{display:flex;align-items:center;gap:6px}.hnote.wxnow i{display:inline-grid}.hnote.wxnow .ic{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* the temperature on a map card */
+.pin .lab{grid-template-columns:auto auto auto auto;grid-template-areas:"mood nm zn wx" "mood tm dd wx"}
+.pin .pwx{grid-area:wx;display:inline-flex;align-items:center;gap:2px;align-self:center;margin-left:4px;padding-left:6px;border-left:1px solid color-mix(in srgb,var(--ink) 18%,transparent);font:700 12.5px var(--sans);color:var(--ink)}
+.pin .pwx[hidden]{display:none}
+.pin .pwx .ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:640px){.pin .pwx{margin-left:2px;padding-left:4px;font-size:11.5px}.pin .pwx .ic{width:13px;height:13px}}
+/* the board's name column, neatened: name and badges on one line, then the time with the weather beside it, then zone and date */
+.who .lt{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"time wx" "zone zone";align-items:center;column-gap:8px;row-gap:0}
+.who .lt .lti{grid-area:time;margin-left:-3px}
+.who .lt .ltx{grid-area:zone}
+.who .lt .wx{grid-area:wx;justify-self:start;display:inline-flex;align-items:center;gap:3px;margin:0;font:600 12.5px var(--sans);color:var(--muted)}
+.who .lt .wx i{display:inline-grid}
+.who .lt .wx .ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.who .lt .wx.wet{color:var(--accent)}
+.who .nm{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.who .nm small{margin-left:0}
+.who .nm .hol,.who .nm .sch,.who .nm .nw{margin-left:0;vertical-align:baseline;flex:none}
+.who.every .lt{display:flex}
+
+/* the card's temperatures and polite words, and the news for every place under the board */
+.hnote.wxnow{flex-wrap:wrap;gap:4px 16px}.hnote.wxnow .wxp{display:inline-flex;align-items:center;gap:6px}
+.greet{margin:10px 0 0;font-size:13.5px}.greet>b{display:block;margin-bottom:2px}
+.greet .gl{margin:2px 0;display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--muted)}.greet .gn{font-weight:700;color:var(--ink)}
+.newsall{margin:22px 0 0}.newsall .nowh{font:700 20px var(--serif);margin:0 0 8px}
+.newslist{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 22px}
+.newslist .ng h3{font:700 14px var(--sans);margin:0 0 4px}
+.newslist .nlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.newslist .nlist li{display:grid;gap:1px}.newslist .nlist a{color:var(--ink);font-weight:600;line-height:1.3}
+.newslist .nsrc{font-size:12px;color:var(--muted)}
+
+/* map pins as mini cards: name and temperature on top, the time under it, then the zone and the day, instead of one long pill */
+.pin .lab{display:grid;grid-template-columns:auto max-content auto;width:max-content;grid-template-areas:"mood nm wx" "mood tm tm" "mood zn dd";align-items:center;column-gap:7px;row-gap:1px;padding:6px 9px 6px 6px;border-radius:12px;line-height:1.15;max-width:178px}
+.pin .mood{grid-area:mood;align-self:start}.pin .mood .ic{width:30px;height:30px}
+.pin .pn{grid-area:nm;max-width:none;font-size:13px}
+.pin .pwx{grid-area:wx;margin:0;padding:0;border:0;font-size:12.5px;justify-self:end}
+.pin .pt{grid-area:tm;font-size:15px}
+.pin .pz{grid-area:zn;justify-self:start;margin:0;font-size:10.5px}
+.pin .pd{grid-area:dd;justify-self:start;margin:0}
+.pin .lab:not(:has(.pwx:not([hidden]))){grid-template-areas:"mood nm nm" "mood tm tm" "mood zn dd"}
+@media (max-width:640px){.pin .lab{max-width:150px;padding:5px 7px 5px 5px;column-gap:5px}.pin .mood .ic{width:26px;height:26px}.pin .pt{font-size:13.5px}.pin .pn{font-size:12px}}
+
+/* mini card, tidied: [face] name and temperature / time / zone and day, all left-aligned, nothing clipped, clear of the corner buttons */
+.pin .lab{display:grid;grid-template-columns:auto auto;grid-template-areas:"mood top" "mood tm" "mood meta";align-items:center;column-gap:8px;row-gap:2px;width:max-content;max-width:none;padding:7px 12px 7px 7px;border-radius:12px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.pin .mood{grid-area:mood;align-self:center}.pin .mood .ic{width:32px;height:32px}
+.pin .ptop{grid-area:top;display:flex;align-items:baseline;justify-content:space-between;gap:10px;min-width:0}
+.pin .pn{max-width:11ch;font-size:13px}
+.pin .pwx{margin:0;padding:0;border:0;font-size:12.5px;white-space:nowrap}
+.pin .pt{grid-area:tm;font-size:15px;white-space:nowrap}
+.pin .pmeta{grid-area:meta;display:flex;align-items:center;gap:6px;min-height:15px}
+.pin .pz{grid-area:auto;margin:0;font-size:10.5px}
+.pin .pd{grid-area:auto;margin:0;font-size:10px;padding:0 6px}
+@media (max-width:640px){.pin .lab{padding:5px 9px 5px 5px;column-gap:6px}.pin .mood .ic{width:28px;height:28px}.pin .pt{font-size:13.5px}.pin .pn{font-size:12px;max-width:9ch}}
+
+/* the "Flag history" link keeps its line before it loads, so the card does not grow under the pointer when it arrives */
+#sheet-more[hidden]{display:inline-block!important;visibility:hidden}
+
+/* the board turned on its side: times down the page, a column for each place */
+.viewsw{display:inline-flex;gap:0;margin:0 0 8px;border:1px solid var(--line2);border-radius:999px;overflow:hidden;background:var(--panel)}
+.viewsw button{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border:0;background:transparent;color:var(--muted);font:600 12.5px var(--sans);cursor:pointer}
+.viewsw button .ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+.viewsw button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff)}
+.board-wrap.cols .scroller{display:none}
+.vboard[hidden]{display:none}
+.vscroll{max-height:min(74vh,760px);overflow:auto;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow)}
+.vgrid{min-width:max-content;--gw:56px;--ew:64px}
+.vhead{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:var(--gw) var(--ew) repeat(var(--n),minmax(92px,1fr));background:var(--panel);border-bottom:1px solid var(--line)}
+.vh{padding:8px 6px 6px;min-width:0}
+.vh.vevery{font:700 13px var(--serif);display:flex;align-items:flex-end}
+.vp{display:grid;gap:1px;position:relative;padding-right:18px}
+.vp .vn{all:unset;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 5px;font-weight:700;font-size:13.5px;min-width:0}
+.vp .vn small{font-weight:500;color:var(--muted)}.vp .vn small.me{color:#1e90ff;font-weight:700}
+.vp .vn:hover b{text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+.vp .vrm{position:absolute;top:4px;right:2px;border:0;background:none;color:var(--muted);font-size:16px;line-height:1;padding:2px 5px;border-radius:7px;cursor:pointer}
+.vp .vrm:hover{background:var(--panel2);color:var(--ink)}
+.vp .vtm{font:600 17px var(--serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+.vp .vdt{font-size:11.5px;color:var(--muted);line-height:1.35}
+.vp .vwx{display:inline-flex;align-items:center;gap:3px;font:600 12px var(--sans);color:var(--muted)}
+.vp .vwx[hidden]{display:none}
+.vp .vwx .ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.vbody{position:relative}
+.vcols{display:grid;grid-template-columns:var(--gw) var(--ew) repeat(var(--n),minmax(92px,1fr))}
+.vcol{display:flex;flex-direction:column;position:relative}
+.vc{height:var(--vr);position:relative;border-bottom:1px solid color-mix(in srgb,var(--panel) 55%,transparent);border-right:1px solid color-mix(in srgb,var(--panel) 55%,transparent);box-sizing:border-box;font:600 11.5px var(--sans);display:flex;align-items:center;padding-left:7px;white-space:nowrap}
+.vc.t0{background:var(--t0bg)}.vc.t1{background:var(--t1bg)}.vc.t2{background:var(--t2bg)}.vc.t3{background:var(--t3bg);color:#fff}
+.vc.t0 span{color:var(--t0)}.vc.t1 span{color:#8a6410}.vc.t2 span{color:var(--t2)}
+.vc.day{box-shadow:inset 0 2px 0 var(--ink)}.vc.day em{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.05em;margin-left:5px;opacity:.8}
+.vc .ri{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:15px;height:15px;color:var(--ink);opacity:.85;pointer-events:none}.vc .ri .ic{width:15px;height:15px}
+.vc.t3 .ri{color:#fff}
+.vgut .vc{background:var(--panel);color:var(--muted);font-weight:600;font-size:11px;border-right:1px solid var(--line)}
+.vgut .vc:nth-child(odd){border-bottom-color:transparent}
+.vevery .vc{padding-left:0}
+.vopt{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:4}
+.vmeet{position:absolute;left:0;right:0;border:3px solid var(--accent);background:var(--accent-soft);border-radius:8px;box-sizing:border-box;pointer-events:none;z-index:3;min-height:8px;cursor:grab}
+.vmeet:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.vmeet .lbl{position:absolute;left:6px;top:-11px;background:var(--accent);color:#fff;font:700 11px var(--sans);padding:1px 7px;border-radius:999px;white-space:nowrap}
+.vnow{position:absolute;left:0;right:0;height:2px;background:var(--sun);z-index:2;pointer-events:none}
+.vbody{touch-action:pan-x pinch-zoom;cursor:pointer}
+@media (max-width:560px){.vgrid{--gw:44px;--ew:54px}.vhead{grid-template-columns:var(--gw) var(--ew) repeat(var(--n),minmax(84px,1fr))}.vcols{grid-template-columns:var(--gw) var(--ew) repeat(var(--n),minmax(84px,1fr))}.vp .vtm{font-size:15px}}
+
+/* on a wide screen the meeting box sits to the right of the search box, off the map */
+@media (min-width:900px){
+  .stage.hasmap .finder{width:min(460px,calc(100% - 88px - 84px - 340px))}
+  .stage.hasmap .chip{top:14px;bottom:auto;left:auto;right:112px;max-width:340px;padding:7px 13px;border-radius:14px}
+  .stage.hasmap .chip b{font-size:16.5px}.stage.hasmap .chip span{font-size:12.5px}
+}
+.vh.vevery{font:700 11.5px var(--sans);color:var(--muted);padding-left:2px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){.vhead,.vcols{grid-template-columns:var(--gw) var(--ew) repeat(var(--n),112px)}.vgrid{min-width:0;width:max-content}}
+
+/* columns view: centred heads, and on a phone all of the places fit across with no sideways scroll */
+.vp{text-align:center;justify-items:center;padding:8px 18px 6px}
+.vp .vn{justify-content:center;text-align:center}
+.vp .vdt{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 2px}
+.vp .vwx{justify-content:center}
+.vh.vevery{justify-content:center;text-align:center;padding-left:0}
+.vc{justify-content:flex-start}
+@media (max-width:560px){
+  .vgrid{--gw:36px;--ew:32px;width:100%;min-width:0}
+  .vhead,.vcols{grid-template-columns:var(--gw) var(--ew) repeat(var(--n),minmax(0,1fr))}
+  .vh{padding:6px 2px 4px}
+  .vp{padding:6px 2px 4px}
+  .vp .vn{flex-direction:column;align-items:center;gap:0;line-height:1.15;font-size:12.5px}
+  .vp .vn b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vp .vn small{font-size:9.5px}
+  .vp .vrm{top:1px;right:0;font-size:14px;padding:0 3px}
+  .vp .vtm{font-size:15px}
+  .vp .vdt{font-size:10px}.vp .vdd{display:none}
+  .vp .vdt .dw{font-size:9px;padding:0 4px}
+  .vp .vwx{font-size:11px}.vp .vwx .ic{width:13px;height:13px}
+  .vh.vevery{font-size:9.5px}
+  .vgut .vc{font-size:9.5px;padding-left:3px}
+  .vc{padding-left:4px;font-size:10.5px}.vc .ri{right:2px;width:12px;height:12px}.vc .ri .ic{width:12px;height:12px}
+  .vopt{width:26px;height:34px}.vopt span{display:none}.vopt b{font-size:14px}
+  .vmeet .lbl{font-size:10px;padding:1px 5px}
+}
+
+.vshort{display:none}
+@media (max-width:560px){.vfull{display:none}.vshort{display:inline;font-size:11px}.vp .vn{max-width:calc(100% - 8px);font-size:12px}.vp .vn b{font-size:12px}}
+
+/* "Show only reasonable": the hours when anyone is asleep, up very early or out late are left out */
+.viewbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 8px}
+.viewbar .viewsw{margin:0}
+.okonly{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 5px;border:1px solid var(--line2);border-radius:999px;background:var(--panel);color:var(--muted);font:600 12.5px var(--sans);cursor:pointer}
+.okonly .sw2{position:relative;flex:none;width:30px;height:18px;border-radius:999px;background:var(--line2);transition:background .15s}
+.okonly .sw2::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .15s}
+.okonly[aria-checked="true"]{color:var(--ink)}
+.okonly[aria-checked="true"] .sw2{background:var(--accent)}
+.okonly[aria-checked="true"] .sw2::after{transform:translateX(12px)}
+.oknote{margin:0 0 8px}
+.cell.gap{border-left:2px dashed var(--muted)}
+.vc.gap{border-top:2px dashed var(--muted)}
+.axis{display:block}
+.axis span{position:absolute;top:0}
+.credits p{margin:0 0 10px}
+@media (prefers-reduced-motion:reduce){.okonly .sw2,.okonly .sw2::after{transition:none}}
+.track.every .cell.gap{border-left-color:var(--muted)}
+.vc .ri,.cell .ri{flex:none}.vc .ri .ic,.cell .ri .ic{display:block;flex:none;aspect-ratio:1}
+@media (max-width:560px){.vc .ri{right:2px;width:14px;height:14px}.vc .ri .ic{width:14px;height:14px}.vp{padding-right:14px}.vrm{font-size:15px}}
+
+.legend .lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;margin-right:10px}
+@media (max-width:560px){.vc .ri{width:16px;height:16px}.vc .ri .ic{width:16px;height:16px}.vc{font-size:11px}.vgut .vc{font-size:10.5px}}
+.legend .lg .sw{flex:none;margin:0}
+.foot .legend{margin:0 0 10px;font-size:12px}
+.vmeet.first .lbl{top:3px;left:auto;right:6px;transform:none;z-index:2}

@@ -4,9 +4,9 @@
  * Leaflet is loaded by index.html from a CDN. If it did not load (offline, blocked) createMap returns null and the page works
  * exactly as before without a map. Everything on the map is drawn from DOM nodes with textContent, never innerHTML, because place
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
-import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=57d7bd379f";
-import { gcArc, coverBox } from "./geo.js?v=57d7bd379f";
-import { icon } from "./icons.js?v=57d7bd379f";
+import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=1f2cba09e2";
+import { gcArc, coverBox } from "./geo.js?v=1f2cba09e2";
+import { icon } from "./icons.js?v=1f2cba09e2";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATTRIBUTION = "Imagery &copy; Esri, Maxar, Earthstar Geographics";   // a fixed string of ours, not user text
@@ -61,7 +61,7 @@ export function createMap(host, { onPick, onRemoveMe, onStory } = {}) {
   let pins = [], built = "", points = [], lineSets = [];
 
   function pinNode(name) {
-    const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), zn = node("span", "pz"), dd = node("i", "pd"), mood = node("span", "mood"), nw = node("span", "nw");
+    const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), zn = node("span", "pz"), dd = node("i", "pd"), mood = node("span", "mood"), nw = node("span", "nw"), wx = node("span", "pwx");
     const rm = node("button", "pmrm", "\u00d7"); rm.type = "button"; rm.hidden = true; rm.title = "Take me out: I am planning for other people"; rm.setAttribute("aria-label", "Remove me from this plan");
     rm.addEventListener("click", e => { e.stopPropagation(); if (onRemoveMe) onRemoveMe(); });
     rm.addEventListener("keydown", e => e.stopPropagation());
@@ -69,8 +69,8 @@ export function createMap(host, { onPick, onRemoveMe, onStory } = {}) {
     sty.addEventListener("keydown", e => e.stopPropagation());
     const sc = node("span", "sc"); sc.append(icon("school")); sc.hidden = true;
     const hd = node("span", "hd"); hd.append(icon("holiday")); hd.hidden = true;
-    nw.append(icon("news")); nw.hidden = true; nw.title = "Headlines for this place: tap the card"; lab.append(mood, nm, tm, zn, dd, nw, rm, sty, hd, sc); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
-    return { root, tm, zn, dd, mood, nw, rm, sty, hd, sc };
+    nw.append(icon("news")); nw.hidden = true; nw.title = "Headlines for this place: tap the card"; wx.hidden = true; const top = node("span", "ptop"), meta = node("span", "pmeta"); top.append(nm, wx); meta.append(zn, dd); lab.append(mood, top, tm, meta, nw, rm, sty, hd, sc); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
+    return { root, tm, zn, dd, mood, nw, rm, sty, hd, sc, wx };
   }
 
   function rebuild(places) {
@@ -148,7 +148,9 @@ export function createMap(host, { onPick, onRemoveMe, onStory } = {}) {
       const changed = key !== built;
       if (changed) { built = key; rebuild(view.places); fit(); }
       view.places.forEach((p, i) => (pins[i] || []).forEach(parts => {
-        const { root, tm, zn, dd, mood, nw, rm, hd, sc } = parts; nw.hidden = !p.news; rm.hidden = !p.me; sc.hidden = !p.sch; if (p.sch) { sc.title = p.sch.title; sc.dataset.l = p.sch.level; } hd.hidden = !p.hol; if (p.hol) { hd.title = p.hol.title; hd.dataset.l = p.hol.level; }
+        const { root, tm, zn, dd, mood, nw, rm, hd, sc, wx } = parts;
+        wx.hidden = !p.wx; if (p.wx) { if (parts.wxIc !== p.wx.icon) { parts.wxIc = p.wx.icon; wx.replaceChildren(icon(p.wx.icon), node("b", "", "")); } wx.lastChild.textContent = p.wx.temp + "\u00b0"; wx.title = p.wx.title; }
+        nw.hidden = !p.news; rm.hidden = !p.me; sc.hidden = !p.sch; if (p.sch) { sc.title = p.sch.title; sc.dataset.l = p.sch.level; } hd.hidden = !p.hol; if (p.hol) { hd.title = p.hol.title; hd.dataset.l = p.hol.level; }
         if (parts.face !== p.mood) { parts.face = p.mood; mood.replaceChildren(icon(p.mood || "content")); }
         root.className = `pin t${p.tier}${p.pt && p.pt.approx ? " approx" : ""}${p.me ? " me" : ""}`;
         tm.textContent = p.time; zn.textContent = p.zone || ""; dd.textContent = p.day || ""; dd.dataset.s = String(p.dshift || 0); root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);
