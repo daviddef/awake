@@ -1,24 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=6e4498311a";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=6e4498311a";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=6e4498311a";
-import { API_BASE, SEED_URL } from "./config.js?v=6e4498311a";
-import { fetchHeadlines, ago } from "./news.js?v=6e4498311a";
-import { greetingsText, greetingsFor } from "./greetings.js?v=6e4498311a";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=6e4498311a";
-import { parseAsk, splitList } from "./ask.js?v=6e4498311a";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=6e4498311a";
-import { buildIcs } from "./ics.js?v=6e4498311a";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=6e4498311a";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=6e4498311a";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=6e4498311a";
-import { saveLast, readLast } from "./last.js?v=6e4498311a";
-import { sheetFor } from "./zonesheet.js?v=6e4498311a";
-import { createMap } from "./map.js?v=6e4498311a";
-import { pinPoint } from "./geo.js?v=6e4498311a";
-import { sunTimes } from "./sun.js?v=6e4498311a";
-import { icon, moodOf } from "./icons.js?v=6e4498311a";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=6e4498311a";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=6e4498311a";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=b5639e779d";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=b5639e779d";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=b5639e779d";
+import { API_BASE, SEED_URL } from "./config.js?v=b5639e779d";
+import { fetchHeadlines, ago } from "./news.js?v=b5639e779d";
+import { greetingsText, greetingsFor } from "./greetings.js?v=b5639e779d";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=b5639e779d";
+import { parseAsk, splitList } from "./ask.js?v=b5639e779d";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=b5639e779d";
+import { buildIcs } from "./ics.js?v=b5639e779d";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=b5639e779d";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=b5639e779d";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=b5639e779d";
+import { saveLast, readLast } from "./last.js?v=b5639e779d";
+import { sheetFor } from "./zonesheet.js?v=b5639e779d";
+import { createMap } from "./map.js?v=b5639e779d";
+import { pinPoint } from "./geo.js?v=b5639e779d";
+import { sunTimes } from "./sun.js?v=b5639e779d";
+import { icon, moodOf } from "./icons.js?v=b5639e779d";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=b5639e779d";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=b5639e779d";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -657,6 +657,16 @@ $("sheet-close").addEventListener("click", () => $("sheet").close());
 $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) $("sheet").close(); });   // a click on the backdrop
 
 /* ---------- the meeting: frame, per-place clocks, share link ---------- */
+/** The meeting's time label sits over the hour labels on the axis; any hour label it would cover is hidden for now. */
+function dodgeAxis(meet) {
+  const lbl = meet.querySelector(".lbl"), axis = meet.parentElement && meet.parentElement.querySelector(".axis"); if (!lbl || !axis) return;
+  const a = lbl.getBoundingClientRect();
+  axis.querySelectorAll("span").forEach(sp => {
+    sp.style.visibility = "";
+    const r = document.createRange(); r.selectNodeContents(sp); const b = r.getBoundingClientRect();
+    if (b.width && b.right > a.left - 6 && b.left < a.right + 6 && b.bottom > a.top && b.top < a.bottom) sp.style.visibility = "hidden";
+  });
+}
 function renderMeet() {
   ensureHolidays(); ensureNews(); ensureWeather(); renderNewsAll();
   syncMap(); queueSaveLast();
@@ -671,6 +681,7 @@ function renderMeet() {
     meet.setAttribute("aria-valuenow", String(i));
     meet.setAttribute("aria-valuetext", `${fmtDay(tz0, startMs)} ${clock(tz0, startMs)} to ${clock(tz0, endMs)} in ${state.places[0].name}`);
     meet.querySelector(".lbl").textContent = `${clock(tz0, startMs)}–${clock(tz0, endMs)}`;
+    dodgeAxis(meet);
   }
   renderVMeet();
   document.querySelectorAll(".who:not(.every)").forEach(w => {
