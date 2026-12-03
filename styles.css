@@ -406,3 +406,15 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 /* the Copy popup */
 #copydlg .msg{margin:12px 0}
 .copyrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+
+/* the board's name column, tidied: the holiday, school and news marks are small round icons after the name, never words that wrap */
+.names{flex-basis:200px}
+.who .nm .hol,.who .nm .sch,.who .nm .nw{display:inline-grid;place-items:center;width:17px;height:17px;padding:0;margin-left:5px;border-radius:50%;vertical-align:-3px;border:0}
+.who .nm .hol{background:#e0a21a;color:#2a1d05}.who .nm .hol.m,.who .nm .hol.r{background:none;color:#b07d10;box-shadow:inset 0 0 0 1.5px #e0a21a;font-weight:inherit}
+.who .nm .sch{background:#2f8f6b;color:#fff}.who .nm .sch[data-l="r"]{background:none;color:#2f8f6b;box-shadow:inset 0 0 0 1.5px #2f8f6b}
+.who .nm .hol .ic,.who .nm .sch .ic{width:11px;height:11px}
+.who .lt .ltx{overflow:visible;text-overflow:clip}
+.who.every{align-content:center;justify-items:start}
+.who.every .lt{flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:6px;white-space:nowrap}
+.who.every .nope{font-size:11.5px;font-weight:600;color:var(--t2)}
+@media (max-width:560px){.names{flex-basis:150px}}

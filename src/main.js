@@ -1,22 +1,22 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=b3b9133115";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=b3b9133115";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=b3b9133115";
-import { API_BASE, SEED_URL } from "./config.js?v=b3b9133115";
-import { fetchHeadlines, ago } from "./news.js?v=b3b9133115";
-import { parseAsk } from "./ask.js?v=b3b9133115";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=b3b9133115";
-import { buildIcs } from "./ics.js?v=b3b9133115";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=b3b9133115";
-import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=b3b9133115";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=b3b9133115";
-import { saveLast, readLast } from "./last.js?v=b3b9133115";
-import { sheetFor, sayLine } from "./zonesheet.js?v=b3b9133115";
-import { createMap } from "./map.js?v=b3b9133115";
-import { pinPoint } from "./geo.js?v=b3b9133115";
-import { sunTimes } from "./sun.js?v=b3b9133115";
-import { icon, moodOf } from "./icons.js?v=b3b9133115";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=b3b9133115";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=b3b9133115";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=c4ee3bc578";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=c4ee3bc578";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=c4ee3bc578";
+import { API_BASE, SEED_URL } from "./config.js?v=c4ee3bc578";
+import { fetchHeadlines, ago } from "./news.js?v=c4ee3bc578";
+import { parseAsk } from "./ask.js?v=c4ee3bc578";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=c4ee3bc578";
+import { buildIcs } from "./ics.js?v=c4ee3bc578";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=c4ee3bc578";
+import { MODES, DEFAULT_ROUTINES } from "./profiles.js?v=c4ee3bc578";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=c4ee3bc578";
+import { saveLast, readLast } from "./last.js?v=c4ee3bc578";
+import { sheetFor, sayLine } from "./zonesheet.js?v=c4ee3bc578";
+import { createMap } from "./map.js?v=c4ee3bc578";
+import { pinPoint } from "./geo.js?v=c4ee3bc578";
+import { sunTimes } from "./sun.js?v=c4ee3bc578";
+import { icon, moodOf } from "./icons.js?v=c4ee3bc578";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=c4ee3bc578";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=c4ee3bc578";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -369,10 +369,10 @@ function renderMeet() {
     let nw = nm.querySelector(".nw"); const hasNews = newsFor(p).length > 0;
     if (hasNews && !nw) { nw = el("span", "nw"); nw.append(icon("news")); nw.title = "There are headlines for this place: open its card"; nm.append(nw); }
     else if (!hasNews && nw) nw.remove(); const h = holidayFor(idx, startMs);
-    if (h) { if (!tag) { tag = el("span", "hol"); nm.append(tag); } tag.textContent = h.level === "n" ? "Holiday" : "Regional holiday"; tag.title = `${h.name}: ${LEVEL_WORDS[h.level]}`; tag.className = "hol " + h.level; }
+    if (h) { if (!tag) { tag = el("span", "hol"); tag.append(icon("holiday")); nm.append(tag); } tag.title = `${h.name}: ${LEVEL_WORDS[h.level]}`; tag.className = "hol " + h.level; }
     else if (tag) tag.remove();
     const sc = schoolFor(idx, startMs); let st = nm.querySelector(".sch");
-    if (sc) { if (!st) { st = el("span", "sch"); nm.append(st); } st.textContent = "School break"; st.title = `${sc.name}: ${SCHOOL_WORDS[sc.level]}`; st.dataset.l = sc.level; }
+    if (sc) { if (!st) { st = el("span", "sch"); st.append(icon("school")); nm.append(st); } st.title = `${sc.name}: ${SCHOOL_WORDS[sc.level]}`; st.dataset.l = sc.level; }
     else if (st) st.remove();
   });
 
