@@ -1,24 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=0c7c5fc5b0";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=0c7c5fc5b0";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=0c7c5fc5b0";
-import { API_BASE, SEED_URL } from "./config.js?v=0c7c5fc5b0";
-import { fetchHeadlines, ago } from "./news.js?v=0c7c5fc5b0";
-import { greetingsText, greetingsFor } from "./greetings.js?v=0c7c5fc5b0";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=0c7c5fc5b0";
-import { parseAsk, splitList } from "./ask.js?v=0c7c5fc5b0";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=0c7c5fc5b0";
-import { buildIcs } from "./ics.js?v=0c7c5fc5b0";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=0c7c5fc5b0";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=0c7c5fc5b0";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=0c7c5fc5b0";
-import { saveLast, readLast } from "./last.js?v=0c7c5fc5b0";
-import { sheetFor } from "./zonesheet.js?v=0c7c5fc5b0";
-import { createMap } from "./map.js?v=0c7c5fc5b0";
-import { pinPoint } from "./geo.js?v=0c7c5fc5b0";
-import { sunTimes } from "./sun.js?v=0c7c5fc5b0";
-import { icon, moodOf } from "./icons.js?v=0c7c5fc5b0";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=0c7c5fc5b0";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=0c7c5fc5b0";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=55595b6219";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=55595b6219";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=55595b6219";
+import { API_BASE, SEED_URL } from "./config.js?v=55595b6219";
+import { fetchHeadlines, ago } from "./news.js?v=55595b6219";
+import { greetingsText, greetingsFor } from "./greetings.js?v=55595b6219";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=55595b6219";
+import { parseAsk, splitList } from "./ask.js?v=55595b6219";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=55595b6219";
+import { buildIcs } from "./ics.js?v=55595b6219";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=55595b6219";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=55595b6219";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=55595b6219";
+import { saveLast, readLast } from "./last.js?v=55595b6219";
+import { sheetFor } from "./zonesheet.js?v=55595b6219";
+import { createMap } from "./map.js?v=55595b6219";
+import { pinPoint } from "./geo.js?v=55595b6219";
+import { sunTimes } from "./sun.js?v=55595b6219";
+import { icon, moodOf } from "./icons.js?v=55595b6219";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=55595b6219";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=55595b6219";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -62,6 +62,10 @@ const nearV = i => { if (SM.pos[i] >= 0) return SM.pos[i]; let b = 0, d = Infini
 const visCount = (a, b) => { let c = 0; for (let i = Math.max(0, a); i < Math.min(b, SLOTS); i++) if (SM.pos[i] >= 0) c++; return c; };
 /** Where "now" falls on the shown hours, in shown-slot units, or null when this moment is one of the hidden ones. */
 function nowFrac(ds) { const x = (Date.now() - ds) / STEP, i = Math.floor(x); return i < 0 || i >= SLOTS || SM.pos[i] < 0 ? null : SM.pos[i] + (x - i); }
+/** What the Everyone strip shows for a half hour: the hardest moment anyone has in that clock hour (both halves, when both are shown).
+ *  The same rule picks the hours "Reasonable" keeps, so the strip and the filter always agree. */
+const instWorst = (ds, j) => Math.max(...state.places.map(p => tierAt(p.timeZone, ds + j * STEP, bands())));
+const hourTier = (ds, i) => { const a = i - (i % 2); return SM.pos[a] >= 0 && SM.pos[a + 1] >= 0 ? Math.max(instWorst(ds, a), instWorst(ds, a + 1)) : instWorst(ds, i); };
 const fmtDay = (tz, ms) => new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(ms);
 const zones = () => state.places.map(p => p.timeZone);
 /** Which day it is there, said against the first place's day: "tomorrow" when their date is one ahead of yours, "yesterday" when one behind. */
@@ -281,12 +285,10 @@ function renderVBoard() {
   const gut = el("div", "vcol vgut"), gapAt = i => i > 0 && SM.pos[i] > 0 && SM.pos[i - 1] < 0;
   for (const i of SM.list) { const c = el("div", "vc"); if (gapAt(i)) c.classList.add("gap"); if (i % 2 === 0) { c.append(el("span", "", clock(tz0, ds + i * STEP))); if (SM.pos[i + 1] >= 0) c.classList.add("h1"); } gut.append(c); }
   const ev = el("div", "vcol vevery");
-  const inst = j => Math.max(...state.places.map(p => tierAt(p.timeZone, ds + j * STEP, bands())));   // the hardest hour anyone has at this half hour
   for (const i of SM.list) {
-    const a = i - (i % 2), whole = SM.pos[a] >= 0 && SM.pos[a + 1] >= 0;                          // an hour is one colour: the hardest moment anyone has in it
-    const t = whole ? Math.max(inst(a), inst(a + 1)) : inst(i), c = el("div", "vc t" + t);
+    const t = hourTier(ds, i), c = el("div", "vc t" + t);
     if (gapAt(i)) c.classList.add("gap"); if (i % 2 === 0 && SM.pos[i + 1] >= 0) c.classList.add("h1");
-    c.title = `${clock(tz0, ds + a * STEP)} ${state.places[0].name}: ${VERDICT[t]}`; ev.append(c);
+    c.title = `${clock(tz0, ds + (i - (i % 2)) * STEP)} ${state.places[0].name}: ${VERDICT[t]}`; ev.append(c);
   }
   const best = bestStarts(zs, ds, state.durMin, 3, bestOpts()).filter(b => SM.pos[b.i] >= 0);
   best.forEach((b, r) => {
@@ -735,9 +737,9 @@ function renderBest(ds) {
   const best = bestStarts(zs, ds, state.durMin, 3, opts).filter(b => SM.pos[b.i] >= 0);
   track.style.gridTemplateColumns = `repeat(${SM.n},minmax(0,1fr))`;
   for (const i of SM.list) {
-    const startMs = ds + i * STEP, sc = windowScore(zs, startMs, state.durMin, bands());
-    const c = el("div", "cell t" + sc.worst); if (i > 0 && SM.pos[i] > 0 && SM.pos[i - 1] < 0) c.classList.add("gap");
-    c.title = `${clock(tz0, startMs)} ${state.places[0].name}: ${VERDICT[sc.worst]}`;
+    const startMs = ds + i * STEP, t = hourTier(ds, i);
+    const c = el("div", "cell t" + t); if (i > 0 && SM.pos[i] > 0 && SM.pos[i - 1] < 0) c.classList.add("gap");
+    c.title = `${clock(tz0, startMs)} ${state.places[0].name}: ${VERDICT[t]}`;
     track.append(c);
   }
   drawBands(track, ds, zs, tz0);
