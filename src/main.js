@@ -1,24 +1,26 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=29ca6dde4e";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=29ca6dde4e";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone } from "./places.js?v=29ca6dde4e";
-import { API_BASE, SEED_URL } from "./config.js?v=29ca6dde4e";
-import { fetchHeadlines, ago } from "./news.js?v=29ca6dde4e";
-import { greetingsText, greetingsFor } from "./greetings.js?v=29ca6dde4e";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=29ca6dde4e";
-import { parseAsk, splitList } from "./ask.js?v=29ca6dde4e";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=29ca6dde4e";
-import { buildIcs } from "./ics.js?v=29ca6dde4e";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=29ca6dde4e";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, KIND_WORDS } from "./profiles.js?v=29ca6dde4e";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=29ca6dde4e";
-import { saveLast, readLast } from "./last.js?v=29ca6dde4e";
-import { sheetFor } from "./zonesheet.js?v=29ca6dde4e";
-import { createMap } from "./map.js?v=29ca6dde4e";
-import { pinPoint, nearestPlace } from "./geo.js?v=29ca6dde4e";
-import { sunTimes } from "./sun.js?v=29ca6dde4e";
-import { icon, moodOf } from "./icons.js?v=29ca6dde4e";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=29ca6dde4e";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=29ca6dde4e";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=618c6e4200";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=618c6e4200";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=618c6e4200";
+import { API_BASE, SEED_URL } from "./config.js?v=618c6e4200";
+import { fetchHeadlines, ago } from "./news.js?v=618c6e4200";
+import { greetingsText, greetingsFor } from "./greetings.js?v=618c6e4200";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=618c6e4200";
+import { parseAsk, splitList } from "./ask.js?v=618c6e4200";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=618c6e4200";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=618c6e4200";
+import { loadLinks, holidayLinks } from "./links.js?v=618c6e4200";
+import { buildIcs } from "./ics.js?v=618c6e4200";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=618c6e4200";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, KIND_WORDS } from "./profiles.js?v=618c6e4200";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=618c6e4200";
+import { saveLast, readLast } from "./last.js?v=618c6e4200";
+import { sheetFor } from "./zonesheet.js?v=618c6e4200";
+import { createMap } from "./map.js?v=618c6e4200";
+import { pinPoint, nearestPlace } from "./geo.js?v=618c6e4200";
+import { sunTimes } from "./sun.js?v=618c6e4200";
+import { icon, moodOf } from "./icons.js?v=618c6e4200";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=618c6e4200";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=618c6e4200";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -65,7 +67,7 @@ let SM = { list: Array.from({ length: SLOTS }, (_, i) => i), pos: Array.from({ l
 function offBounds(p, ms, durMin) {
   const pr = partsAt(p.timeZone, ms);
   if (onWeekend(cc(p), pr.y, pr.mo, pr.d)) return "weekend";
-  const h = holidayAt(holDocs.get(ccOf(p)), p.timeZone, ms);
+  const h = holidayAt(holDocs.get(ccOf(p)), p.timeZone, ms, regionFor(p));
   if (h && (h.level === "n" || h.level === "m")) return "holiday";
   return kindHits(p.timeZone, ms, durMin, state.routines)[0] || "";
 }
@@ -114,12 +116,35 @@ const dayChip = (sh, short) => { const c = el("span", "dw s" + (sh > 0 ? "p" : "
 /* ---------- public holidays: loaded per country as places are added, then everything that shows a day re-renders ---------- */
 const holDocs = new Map();                                   // country code -> doc
 const ccOf = p => String((p && (p.country || p.zc)) || "").toUpperCase();   // zc: the country of a zone that belongs to only one (your own clock has no country of its own)
+/** What a place with no country or position of its own (the clock in your own browser) borrows from its time zone: a wording country, the country when the
+ *  zone belongs to only one, and where the zone's biggest city is, so its holidays and region can still be found. A guess, which "Use my location" replaces. */
+function tagZone(p) { p.wording = countryForZone(seed, p.timeZone); p.zc = sureCountryForZone(seed, p.timeZone); p.zg = anchorForZone(seed, p.timeZone); }
+loadLinks();                                                 // the list of other sites' holiday calendars, for the place sheet
+const regDocs = new Map();                                   // country code -> region file (null where holidays do not differ by region)
+const regCache = new Map();                                  // "CC|lat|lon|loaded" -> region, so the cells of a board do not each search the file
+/** {code, name, km, border, approx} for the region the place is in (the region of its nearest city), or null where not known or not needed.
+ *  `approx` is true when the position is only the biggest city in the place's time zone. */
+function regionFor(p) {
+  const c = ccOf(p), doc = regDocs.get(c);
+  if (!doc) return null;
+  const own = Number.isFinite(p.lat) && Number.isFinite(p.lon), g = own ? [p.lat, p.lon] : p.zg;
+  if (!g) return null;
+  const key = `${c}|${g[0]}|${g[1]}`;
+  if (!regCache.has(key)) { const r = regionOf(doc, g[0], g[1]); regCache.set(key, r ? { ...r, approx: !own } : null); }
+  return regCache.get(key);
+}
+/** "Public holiday in Queensland" for a holiday the place's region keeps, else the level's own wording. */
+const holWords = h => (h.where ? `Public holiday in ${h.where}` : LEVEL_WORDS[h.level]);
 function ensureHolidays() {
   ensureSchool();
   let pending = 0;
+  const done = () => { if (--pending === 0) { if (filterMode === "kind") renderBoard(); else renderMeet(); } };
   for (const p of state.places) {
     const c = ccOf(p);
-    if (/^[A-Z]{2}$/.test(c) && !holDocs.has(c)) { holDocs.set(c, null); pending++; loadHolidays(c).then(doc => { holDocs.set(c, doc); if (--pending === 0) { if (filterMode === "kind") renderBoard(); else renderMeet(); } }); }
+    if (/^[A-Z]{2}$/.test(c) && !holDocs.has(c)) {
+      holDocs.set(c, null); regDocs.set(c, null); pending++;
+      Promise.all([loadHolidays(c), loadRegions(c)]).then(([doc, reg]) => { holDocs.set(c, doc); regDocs.set(c, reg); regCache.clear(); done(); });
+    }
   }
 }
 const schoolDocs = new Map();                                // country code -> doc (null where the country has no list)
@@ -133,7 +158,7 @@ function ensureSchool() {
 /** {name, level} when place i is in a school break on the local day of `ms`, else null (also null where the country has no list). */
 const schoolFor = (i, ms) => { const p = state.places[i]; return p ? schoolAt(schoolDocs.get(ccOf(p)), p.timeZone, ms) : null; };
 /** {name, level} when place i has a public holiday on the local day of `ms`, else null. */
-const holidayFor = (i, ms) => { const p = state.places[i]; return p ? holidayAt(holDocs.get(ccOf(p)), p.timeZone, ms) : null; };
+const holidayFor = (i, ms) => { const p = state.places[i]; return p ? holidayAt(holDocs.get(ccOf(p)), p.timeZone, ms, regionFor(p)) : null; };
 
 /* ---------- headlines: asked once per place as it is added; a small news icon shows where there are some ---------- */
 const newsDocs = new Map();                                  // "name|CC" -> [{title, source, section, link, published}]
@@ -524,7 +549,7 @@ function syncMap() {
     const zone = zlabel(p.timeZone, cc(p), startMs);
     const hol = holidayFor(state.places.indexOf(p), startMs);
     const sch = schoolFor(state.places.indexOf(p), startMs);
-    return { name: p.name, sch: sch ? { level: sch.level, title: `${sch.name}: ${SCHOOL_WORDS[sch.level]}` } : null, hol: hol ? { level: hol.level, title: `${hol.name}: ${LEVEL_WORDS[hol.level]}` } : null, me: state.me && state.places[0] === p, pt, zone, mood: moodOf(sc.worst), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: sh ? (sh > 0 ? "+1 day" : "−1 day") : "", dshift: sh, news: newsFor(p).length > 0, wx: (x => x ? { temp: x.temp, icon: x.icon, title: `Now there: ${weatherWords(x)} (Open-Meteo)` } : null)(weatherFor(p, Date.now())),
+    return { name: p.name, sch: sch ? { level: sch.level, title: `${sch.name}: ${SCHOOL_WORDS[sch.level]}` } : null, hol: hol ? { level: hol.level, title: `${hol.name}: ${holWords(hol)}` } : null, me: state.me && state.places[0] === p, pt, zone, mood: moodOf(sc.worst), tier: sc.worst, time: `${clock(p.timeZone, startMs)}–${clock(p.timeZone, endMs)}`, day: sh ? (sh > 0 ? "+1 day" : "−1 day") : "", dshift: sh, news: newsFor(p).length > 0, wx: (x => x ? { temp: x.temp, icon: x.icon, title: `Now there: ${weatherWords(x)} (Open-Meteo)` } : null)(weatherFor(p, Date.now())),
       tip: `${p.name}: ${clock(p.timeZone, startMs)} to ${clock(p.timeZone, endMs)} ${zone}, ${TIER_WORDS[sc.worst]}${pt && pt.approx ? " (pin is the largest place in this time zone)" : ""}`, ok: sc.worst === 0 };
   });
   mapView.update({ places: rows, sunMs: state.live || !sunLock ? Date.now() : startMs + state.durMin * 30000 });
@@ -662,13 +687,27 @@ function openSheet(i) {
   hero.append(foot);
   {
     const doc = holDocs.get(ccOf(p)), now = holidayFor(i, startMs);
-    if (now) { const n = el("p", "hnote"); n.append(el("b", "", LEVEL_WORDS[now.level] + ": "), document.createTextNode(now.name)); hero.append(n); }
-    const nx = nextHolidays(doc, tz, startMs + 86400000, 3);
+    const rg = regionFor(p);
+    if (now) { const n = el("p", "hnote"); n.append(el("b", "", holWords(now) + ": "), document.createTextNode(now.name)); hero.append(n); }
+    const nx = nextHolidays(doc, tz, startMs + 86400000, 3, rg);
     if (nx.length) {
       const n = el("p", "hnote"), day = ds => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(Date.parse(ds + "T12:00:00Z"));
       n.append(el("b", "", "Next holidays: "), document.createTextNode(nx.map(h => `${day(h.date)} ${h.name}${h.level === "m" ? " (most regions)" : ""}`).join(" · ")));
       hero.append(n);
     } else if (!doc) hero.append(el("p", "hnote", "Public holidays for this country are not listed yet."));
+    // holidays differ by state or province here: say which one was used, and how sure that is
+    if (doc && rg && !isElsewhere(rg)) {
+      const how = rg.approx ? ", the region of the biggest city in this time zone (the map's location button makes it exact)" : rg.km < 5 ? "" : `, the region of its nearest city (${rg.km} km away)`;
+      hero.append(el("p", "hnote hreg", `Holidays shown for ${rg.name}${how}${rg.border ? `; close to the border with ${rg.border}, whose holidays can differ` : ""}.`));
+    }
+    else if (doc && rg && isElsewhere(rg)) hero.append(el("p", "hnote hreg", "Only some regions of this country have holidays of their own; this one does not."));
+    // other sites' holiday calendars for this country, as plain links (nothing is sent to them)
+    { const ls = holidayLinks(ccOf(p), partsAt(tz, startMs).y);
+      if (ls.length) {
+        const n = el("p", "hnote hlinks"); n.append(el("b", "", "More calendars: "));
+        ls.forEach((l, k) => { if (k) n.append(document.createTextNode(" · ")); const a = el("a", "", l.label); a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = `${l.label} opens in a new tab`; n.append(a); });
+        hero.append(n);
+      } }
     // school holidays: the break going on at the meeting time, else the next one (about 30 countries are listed; any other is "not listed", never "no break")
     const sdoc = schoolDocs.get(code), here = schoolFor(i, startMs), dayS = ds => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(Date.parse(ds + "T12:00:00Z"));
     if (here) { const n = el("p", "hnote"); n.append(el("b", "", SCHOOL_WORDS[here.level] + ": "), document.createTextNode(`${here.name}, until ${dayS(here.to)}`)); hero.append(n); }
@@ -808,7 +847,7 @@ function renderMeet() {
     let nw = nm.querySelector(".nw"); const hasNews = newsFor(p).length > 0;
     if (hasNews && !nw) { nw = el("span", "nw"); nw.append(icon("news")); nw.title = "There are headlines for this place: open its card"; nm.append(nw); }
     else if (!hasNews && nw) nw.remove(); const h = holidayFor(idx, startMs);
-    if (h) { if (!tag) { tag = el("span", "hol"); tag.append(icon("holiday")); nm.append(tag); } tag.title = `${h.name}: ${LEVEL_WORDS[h.level]}`; tag.className = "hol " + h.level; }
+    if (h) { if (!tag) { tag = el("span", "hol"); tag.append(icon("holiday")); nm.append(tag); } tag.title = `${h.name}: ${holWords(h)}`; tag.className = "hol " + h.level; }
     else if (tag) tag.remove();
     const sc = schoolFor(idx, startMs); let st = nm.querySelector(".sch");
     if (sc) { if (!st) { st = el("span", "sch"); st.append(icon("school")); nm.append(st); } st.title = `${sc.name}: ${SCHOOL_WORDS[sc.level]}`; st.dataset.l = sc.level; }
@@ -945,7 +984,7 @@ $("groupsdlg").addEventListener("click", e => { if (e.target === $("groupsdlg"))
 }
 $("addme").addEventListener("click", () => {
   if (state.places.length >= MAX_PLACES) { setSource(`That is ${MAX_PLACES} places, the most a link can hold.`); return; }
-  const h = hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone); h.wording = countryForZone(seed, h.timeZone); h.zc = sureCountryForZone(seed, h.timeZone);
+  const h = hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone); tagZone(h);
   state.me = true; state.places.unshift(h); chooseStart(state.startMs); renderBoard();
 });
 /** "Use my location": an explicit tap asks the browser where you are, then the nearest bundled city stands for you. The position itself is
@@ -959,7 +998,7 @@ $("locbtn").addEventListener("click", () => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, hit = nearestPlace(seed, pos.coords.latitude, pos.coords.longitude);
     const h = hereFromBrowser(tz);
     if (hit) { h.name = hit.name; h.country = hit.country || ""; h.timeZone = hit.timeZone || tz; h.lat = hit.lat; h.lon = hit.lon; }
-    h.wording = countryForZone(seed, h.timeZone); h.zc = sureCountryForZone(seed, h.timeZone);
+    tagZone(h);
     state.me = true;
     if (state.places[0] && state.places[0].you) state.places[0] = h;
     else {
@@ -1334,7 +1373,7 @@ function renderGroups(note) {
     load.type = del.type = "button";
     load.addEventListener("click", () => {
       state.places = g.places.map(p => ({ ...p })); state.durMin = g.durMin;
-      for (const p of state.places) if (!p.country) { p.wording = countryForZone(seed, p.timeZone); p.zc = sureCountryForZone(seed, p.timeZone); }
+      for (const p of state.places) if (!p.country) { tagZone(p); }
       syncMode(); chooseStart(); renderBoard(); window.scrollTo({ top: 0, behavior: "smooth" });
     });
     del.addEventListener("click", () => { deleteGroup(s, g.id); renderGroups(`Deleted "${g.name}".`); });
@@ -1399,7 +1438,7 @@ function load() {
   if (last && state.me) {          // the saved places never include your own clock (it is where you are NOW), so put it first again
     state.places = [hereFromBrowser(tz), ...state.places.filter(p => p.timeZone !== tz)].slice(0, MAX_PLACES);
   }
-  for (const p of state.places) if (!p.country) { p.wording = countryForZone(seed, p.timeZone); p.zc = sureCountryForZone(seed, p.timeZone); }
+  for (const p of state.places) if (!p.country) { tagZone(p); }
   state.live = from.startMs == null;                    // a link with a time is that meeting; a bare address is "right now"
   syncLive();
   chooseStart(from.startMs);

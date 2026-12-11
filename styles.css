@@ -913,3 +913,7 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 /* the time under each name starts at the same left edge as the name */
 .who .lt .lti{text-align:left}
 .who .lt .lti::-webkit-datetime-edit{padding:0;text-align:left}
+
+/* links out to other holiday calendars in the place sheet */
+.hlinks a{color:var(--accent,#5aa7ff);text-decoration:underline;text-underline-offset:2px}
+.hlinks a:hover,.hlinks a:focus-visible{text-decoration-thickness:2px}

@@ -4,9 +4,9 @@
  * Leaflet is loaded by index.html from a CDN. If it did not load (offline, blocked) createMap returns null and the page works
  * exactly as before without a map. Everything on the map is drawn from DOM nodes with textContent, never innerHTML, because place
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
-import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=29ca6dde4e";
-import { gcArc, coverBox } from "./geo.js?v=29ca6dde4e";
-import { icon } from "./icons.js?v=29ca6dde4e";
+import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=618c6e4200";
+import { gcArc, coverBox } from "./geo.js?v=618c6e4200";
+import { icon } from "./icons.js?v=618c6e4200";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATTRIBUTION = "Imagery &copy; Esri, Maxar, Earthstar Geographics";   // a fixed string of ours, not user text

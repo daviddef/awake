@@ -62,6 +62,13 @@ export function hereFromBrowser(tz) {
   return { name: city || "You", country: "", timeZone: tz, lat: null, lon: null, you: true };
 }
 
+/** Where the largest bundled place in a zone is, [lat, lon], so a place with no position of its own (your own clock) can still be put in a region.
+ *  Only a guess at where in the zone you are; "Use my location" gives a real city. null when the zone is not in the list. */
+export function anchorForZone(seed, tz) {
+  const hit = seed.find(p => p.timeZone === tz && Number.isFinite(p.lat) && Number.isFinite(p.lon));
+  return hit ? [hit.lat, hit.lon] : null;
+}
+
 /** The country of a zone only when every bundled place in that zone is in the same country (Asia/Tokyo is Japan; Africa/Maputo is several).
  *  It lets a place with no country of its own, such as the clock in your own browser, still get its public holidays and school terms
  *  without guessing across a border. "" when the zone is not in the list or is shared. */
