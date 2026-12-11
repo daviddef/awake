@@ -846,3 +846,13 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
   .rb{width:34px;height:34px}
   .stage.hasmap.nomap .rail{display:none}
 }
+/* phones, columns view: a column head is three lines (name, time, zone + weather), not five */
+@media (max-width:640px){
+  .vp{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 6px;padding:6px 2px 4px}
+  .vp .vn{flex:0 0 100%;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-items:baseline;gap:0 4px;min-width:0}
+  .vp .vn b{min-width:0}
+  .vp .vn small{flex:none}
+  .vp .vn:has(small.me) small:not(.me){display:none}
+  .vp .vtm{flex:0 0 100%;text-align:center}
+  .vp .vdt,.vp .vwx{flex:none}
+}
