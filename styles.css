@@ -792,3 +792,24 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .foot .legend .dmkey .ic{width:16px;height:16px;flex:none;margin:0}
 .foot .legend .dmkey .ic+.ic{margin-left:-2px}
 @media (min-width:720px){.foot .legend{display:flex;flex-wrap:wrap;gap:8px 26px}.foot .legend .bkey,.foot .legend .dmkey{grid-column:auto}}
+/* the map toggle exists on phones only; with the map hidden the "now" card sits in the flow under the search box */
+.mapbtn{display:none}
+@media (max-width:640px){
+  .viewbar .mapbtn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:34px;padding:0;border:1px solid var(--line2);border-radius:999px;background:var(--panel);color:var(--muted);cursor:pointer}
+  .viewbar .mapbtn .ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+  .viewbar .mapbtn[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#fff)}
+  .stage.hasmap.nomap .map,.stage.hasmap.nomap .rail,.stage.hasmap.nomap .edge{display:none}
+  .stage.hasmap.nomap .chip{position:static;max-width:none;width:100%;box-sizing:border-box}
+}
+/* the "now" button: a clock icon on every screen; the words only where there is room */
+.nowbtn .nic{display:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;flex:none}
+@media (max-width:640px){
+  .viewbar{gap:8px 10px}
+  .viewbar .viewsw{order:0}.viewbar .nowbtn{order:1}.viewbar .okonly{order:2}.viewbar .mapbtn{order:3}
+  .viewbar .nowbtn{width:40px;height:34px;padding:0;justify-content:center;gap:0}
+  .viewbar .nowbtn .nic{display:block}.viewbar .nowbtn .nl{display:none}
+  .viewbar .nowbtn.on::before{display:none}
+  .viewbar .nowbtn.on{color:var(--t0);border-color:var(--t0)}
+  .viewbar .nowbtn.on{animation:livepulse 2s ease-in-out infinite}
+}
+@media (max-width:640px) and (prefers-reduced-motion:reduce){.viewbar .nowbtn.on{animation:none}}

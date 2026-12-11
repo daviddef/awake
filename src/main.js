@@ -1,24 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=a8424ddbb0";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=a8424ddbb0";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=a8424ddbb0";
-import { API_BASE, SEED_URL } from "./config.js?v=a8424ddbb0";
-import { fetchHeadlines, ago } from "./news.js?v=a8424ddbb0";
-import { greetingsText, greetingsFor } from "./greetings.js?v=a8424ddbb0";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=a8424ddbb0";
-import { parseAsk, splitList } from "./ask.js?v=a8424ddbb0";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=a8424ddbb0";
-import { buildIcs } from "./ics.js?v=a8424ddbb0";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=a8424ddbb0";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=a8424ddbb0";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=a8424ddbb0";
-import { saveLast, readLast } from "./last.js?v=a8424ddbb0";
-import { sheetFor } from "./zonesheet.js?v=a8424ddbb0";
-import { createMap } from "./map.js?v=a8424ddbb0";
-import { pinPoint, nearestPlace } from "./geo.js?v=a8424ddbb0";
-import { sunTimes } from "./sun.js?v=a8424ddbb0";
-import { icon, moodOf } from "./icons.js?v=a8424ddbb0";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=a8424ddbb0";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=a8424ddbb0";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=bc4c3a9f72";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=bc4c3a9f72";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=bc4c3a9f72";
+import { API_BASE, SEED_URL } from "./config.js?v=bc4c3a9f72";
+import { fetchHeadlines, ago } from "./news.js?v=bc4c3a9f72";
+import { greetingsText, greetingsFor } from "./greetings.js?v=bc4c3a9f72";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=bc4c3a9f72";
+import { parseAsk, splitList } from "./ask.js?v=bc4c3a9f72";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=bc4c3a9f72";
+import { buildIcs } from "./ics.js?v=bc4c3a9f72";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=bc4c3a9f72";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=bc4c3a9f72";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=bc4c3a9f72";
+import { saveLast, readLast } from "./last.js?v=bc4c3a9f72";
+import { sheetFor } from "./zonesheet.js?v=bc4c3a9f72";
+import { createMap } from "./map.js?v=bc4c3a9f72";
+import { pinPoint, nearestPlace } from "./geo.js?v=bc4c3a9f72";
+import { sunTimes } from "./sun.js?v=bc4c3a9f72";
+import { icon, moodOf } from "./icons.js?v=bc4c3a9f72";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=bc4c3a9f72";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=bc4c3a9f72";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -409,11 +409,27 @@ function setSlot(i) {
 
 /* ---------- the map (satellite, the sun's shadow, a pin per person) ---------- */
 let mapView = null;
+/* Phones: the map is hidden until asked for (the search box and the "now" card stay). Wide screens always show it. */
+const MAPPHONE = matchMedia("(max-width:640px)");
+let mapShown = (() => { try { return localStorage.getItem("awake-map") === "1"; } catch { return false; } })();
+function syncMapShown() {
+  const hide = !!mapView && MAPPHONE.matches && !mapShown;
+  $("stage").classList.toggle("nomap", hide);
+  $("mapbtn").setAttribute("aria-checked", String(!hide));
+  $("mapbtn").setAttribute("aria-label", hide ? "Show the map" : "Hide the map");
+  if (mapView && !hide) requestAnimationFrame(() => { mapView.invalidate(); mapView.fit(); });
+}
+$("mapbtn").addEventListener("click", () => {
+  mapShown = !mapShown; try { localStorage.setItem("awake-map", mapShown ? "1" : "0"); } catch { /* private window */ }
+  syncMapShown();
+});
+MAPPHONE.addEventListener("change", syncMapShown);
 function initMap() {
   const parts = ["map", "rail", "earlier", "later"];                           // shown first: Leaflet measures its box when it starts, and a hidden box measures zero
   $("stage").classList.add("hasmap"); for (const id of parts) $(id).hidden = false;
   mapView = createMap($("map"), { onPick: i => openSheet(i), onRemoveMe: () => removePlace(0), onStory: i => openStory(i) });
   if (!mapView) { $("stage").classList.remove("hasmap"); for (const id of parts) $(id).hidden = true; return; }   // Leaflet did not load: the page works without a map
+  syncMapShown();
   $("zin").addEventListener("click", () => mapView.zoomIn());
   $("zout").addEventListener("click", () => mapView.zoomOut());
   $("fit").addEventListener("click", () => mapView.fit());
@@ -1256,7 +1272,8 @@ try { const t = localStorage.getItem("samesun-theme"); if (t === "dark" || t ===
 function syncLive() {
   const b = $("nowbtn");
   b.setAttribute("aria-pressed", String(state.live));
-  b.textContent = state.live ? "Live now" : "Back to now";
+  const t = state.live ? "Live now" : "Back to now";
+  b.querySelector(".nl").textContent = t; b.setAttribute("aria-label", t);
   b.classList.toggle("on", state.live);
 }
 $("nowbtn").addEventListener("click", () => {
