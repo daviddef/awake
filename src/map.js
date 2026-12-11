@@ -4,9 +4,9 @@
  * Leaflet is loaded by index.html from a CDN. If it did not load (offline, blocked) createMap returns null and the page works
  * exactly as before without a map. Everything on the map is drawn from DOM nodes with textContent, never innerHTML, because place
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
-import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=97d61fc836";
-import { gcArc, coverBox } from "./geo.js?v=97d61fc836";
-import { icon } from "./icons.js?v=97d61fc836";
+import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=9ca9f4b574";
+import { gcArc, coverBox } from "./geo.js?v=9ca9f4b574";
+import { icon } from "./icons.js?v=9ca9f4b574";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATTRIBUTION = "Imagery &copy; Esri, Maxar, Earthstar Geographics";   // a fixed string of ours, not user text
@@ -61,7 +61,7 @@ export function createMap(host, { onPick, onRemoveMe, onStory } = {}) {
   let pins = [], built = "", points = [], lineSets = [];
 
   function pinNode(name) {
-    const root = node("div", "pin t0"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), zn = node("span", "pz"), dd = node("i", "pd"), mood = node("span", "mood"), nw = node("span", "nw"), wx = node("span", "pwx");
+    const root = node("div", "pin t0 placed"), lead = node("span", "lead"), dot = node("span", "dot"), lab = node("span", "lab"), nm = node("b", "pn", name), tm = node("span", "pt"), zn = node("span", "pz"), dd = node("i", "pd"), mood = node("span", "mood"), nw = node("span", "nw"), wx = node("span", "pwx");
     const rm = node("button", "pmrm", "\u00d7"); rm.type = "button"; rm.hidden = true; rm.title = "Take me out: I am planning for other people"; rm.setAttribute("aria-label", "Remove me from this plan");
     rm.addEventListener("click", e => { e.stopPropagation(); if (onRemoveMe) onRemoveMe(); });
     rm.addEventListener("keydown", e => e.stopPropagation());
@@ -69,8 +69,8 @@ export function createMap(host, { onPick, onRemoveMe, onStory } = {}) {
     sty.addEventListener("keydown", e => e.stopPropagation());
     const sc = node("span", "sc"); sc.append(icon("school")); sc.hidden = true;
     const hd = node("span", "hd"); hd.append(icon("holiday")); hd.hidden = true;
-    nw.append(icon("news")); nw.hidden = true; nw.title = "Headlines for this place: tap the card"; wx.hidden = true; const top = node("span", "ptop"), meta = node("span", "pmeta"); top.append(nm, wx); meta.append(zn, dd); lab.append(mood, top, tm, meta, nw, rm, sty, hd, sc); root.append(dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
-    return { root, tm, zn, dd, mood, nw, rm, sty, hd, sc, wx };
+    nw.append(icon("news")); nw.hidden = true; nw.title = "Headlines for this place: tap the card"; wx.hidden = true; const top = node("span", "ptop"), meta = node("span", "pmeta"); top.append(nm, wx); meta.append(zn, dd); lab.append(mood, top, tm, meta, nw, rm, sty, hd, sc); root.append(lead, dot, lab); root.setAttribute("role", "button"); root.tabIndex = 0;
+    return { root, lab, lead, tm, zn, dd, mood, nw, rm, sty, hd, sc, wx };
   }
 
   function rebuild(places) {
@@ -102,6 +102,44 @@ export function createMap(host, { onPick, onRemoveMe, onStory } = {}) {
     const w = host.clientWidth;
     for (const copies of pins) for (const { root, marker } of copies || []) root.classList.toggle("flip", map.latLngToContainerPoint(marker.getLatLng()).x > w * 0.55);
   }
+  /** A label is a card that can be wider than the gap between two places, so they cannot all sit beside their own dot. The dot always stays on
+   *  the place; each label goes where it covers no other label, no dot and (softly) none of the map's buttons: beside its dot if there is
+   *  room, else further out in one of eight directions, and a thin line joins it back to the dot. Run again whenever the view or the text changes. */
+  const DIRS = [[1, 0], [-1, 0], [0.7, -0.7], [-0.7, -0.7], [0.7, 0.7], [-0.7, 0.7], [0, -1], [0, 1]];
+  function spreadPins() {
+    const W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;
+    const hr = host.getBoundingClientRect(), shown = [];
+    pins.forEach((copies, i) => (copies || []).forEach(q => {
+      if (q.root.style.display === "none") return;
+      const pt = map.latLngToContainerPoint(q.marker.getLatLng());
+      shown.push({ q, i, x: pt.x, y: pt.y, w: q.lab.offsetWidth, h: q.lab.offsetHeight });
+    }));
+    const walls = [...(host.parentElement ? host.parentElement.querySelectorAll(".rail,.chip,.edge,.finder") : [])]
+      .map(e => { const r = e.getBoundingClientRect(); return { l: r.left - hr.left, t: r.top - hr.top, r: r.right - hr.left, b: r.bottom - hr.top }; })
+      .filter(r => r.r > r.l && r.b > r.t);
+    const dots = shown.map(s => ({ l: s.x - 9, t: s.y - 9, r: s.x + 9, b: s.y + 9 })), taken = [];
+    const area = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+    shown.sort((a, b) => a.i - b.i);          // the first place (me) chooses first
+    for (const s of shown) {
+      const preferRight = s.x <= W * 0.55; let best = null;
+      for (const d of [14, 34, 60, 90]) for (const [dx, dy] of DIRS) {
+        const cx = s.x + dx * d + (Math.abs(dx) > 0.2 ? Math.sign(dx) * s.w / 2 : 0), cy = s.y + dy * d + (Math.abs(dy) > 0.2 ? Math.sign(dy) * s.h / 2 : 0);
+        const l0 = cx - s.w / 2, t0 = cy - s.h / 2;
+        const l = Math.min(Math.max(l0, 4), Math.max(4, W - s.w - 4)), t = Math.min(Math.max(t0, 4), Math.max(4, H - s.h - 4));
+        const r = { l, t, r: l + s.w, b: t + s.h };
+        let cost = d * 0.6 + (Math.abs(l - l0) + Math.abs(t - t0)) * 3 + (dx === 0 || dx > 0 === preferRight ? 0 : 6) + (dy !== 0 ? 2 : 0);
+        for (const o of taken) cost += area(r, o) * 10;
+        for (const o of dots) cost += area(r, o) * 10;
+        for (const o of walls) cost += area(r, o) * 2;
+        if (!best || cost < best.cost) best = { cost, r };
+      }
+      taken.push(best.r);
+      const { r } = best, nx = Math.min(Math.max(s.x, r.l), r.r), ny = Math.min(Math.max(s.y, r.t), r.b), dist = Math.hypot(nx - s.x, ny - s.y);
+      s.q.lab.style.left = (r.l - s.x) + "px"; s.q.lab.style.top = (r.t - s.y) + "px";
+      s.q.lead.style.display = dist < 9 ? "none" : "";
+      if (dist >= 9) { s.q.lead.style.width = dist + "px"; s.q.lead.style.transform = `rotate(${Math.atan2(ny - s.y, nx - s.x)}rad)`; }
+    }
+  }
   /** The world repeats, but a person should appear once: of each pin's copies show only the one nearest the middle of the view
    *  (so with me in the middle, everyone is shown the short way round and no name is printed twice). Lines likewise. */
   function oneCopy() {
@@ -118,7 +156,7 @@ export function createMap(host, { onPick, onRemoveMe, onStory } = {}) {
       grp.forEach((q, k) => q.poly.setStyle({ opacity: k === best ? 0.75 : 0 }));
     }
   }
-  map.on("moveend zoomend resize", () => { oneCopy(); flipPins(); });
+  map.on("moveend zoomend resize", () => { oneCopy(); flipPins(); spreadPins(); });
 
   /** The map is centred on the first place (the one the lines start from: "me") and zoomed so the farthest person is still in view,
    *  whichever way they lie, so everyone sits around me rather than the map being fitted to the pack. */
@@ -159,10 +197,10 @@ export function createMap(host, { onPick, onRemoveMe, onStory } = {}) {
         wx.hidden = !p.wx; if (p.wx) { if (parts.wxIc !== p.wx.icon) { parts.wxIc = p.wx.icon; wx.replaceChildren(icon(p.wx.icon), node("b", "", "")); } wx.lastChild.textContent = p.wx.temp + "\u00b0"; wx.title = p.wx.title; }
         nw.hidden = !p.news; rm.hidden = !p.me; sc.hidden = !p.sch; if (p.sch) { sc.title = p.sch.title; sc.dataset.l = p.sch.level; } hd.hidden = !p.hol; if (p.hol) { hd.title = p.hol.title; hd.dataset.l = p.hol.level; }
         if (parts.face !== p.mood) { parts.face = p.mood; mood.replaceChildren(icon(p.mood || "content")); }
-        root.className = `pin t${p.tier}${p.pt && p.pt.approx ? " approx" : ""}${p.me ? " me" : ""}`;
+        root.className = `pin t${p.tier}${p.pt && p.pt.approx ? " approx" : ""}${p.me ? " me" : ""} placed`;
         tm.textContent = p.time; zn.textContent = p.zone || ""; dd.textContent = p.day || ""; dd.dataset.s = String(p.dshift || 0); root.setAttribute("aria-label", `${p.tip || `${p.name}, ${p.time}`}. Show it in other time zones`);
       }));
-      oneCopy(); flipPins(); sun = sunAt(view.sunMs); redraw();
+      oneCopy(); flipPins(); spreadPins(); sun = sunAt(view.sunMs); redraw();
     },
     fit, redraw,
     zoomIn() { map.zoomIn(); }, zoomOut() { map.zoomOut(); },

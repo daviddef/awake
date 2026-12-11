@@ -879,3 +879,9 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
   .pin{transform:translate(-7px,-50%)}.pin.flip{transform:translate(calc(-100% + 7px),-50%)}
   .pin.me .pn::after{content:""}
 }
+/* map labels are laid out by map.js (spreadPins): the dot sits on the place, the label is placed beside it or further out so no two overlap, and a thin line joins them */
+.pin.placed,.pin.placed.flip{display:block;width:0;height:0;transform:none;gap:0}
+.pin.placed .dot{position:absolute;left:0;top:0;transform:translate(-50%,-50%);z-index:2}
+.pin.placed .lab{position:absolute;left:10px;top:-14px;margin:0;z-index:1}
+.pin.placed .lead{position:absolute;left:0;top:0;height:2px;margin-top:-1px;transform-origin:0 50%;border-radius:1px;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none;z-index:0}
+.pin.placed:hover,.pin.placed:focus-within{z-index:5}
