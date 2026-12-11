@@ -1045,3 +1045,14 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .fd .cc{height:30px;display:grid;place-items:center;border-radius:6px;font-size:13px;font-weight:700;color:var(--cal-ink)}
 .fd .cc.holiday,.fd .cc.some{color:#fff}
 .fwnote{margin:0;font-size:12px;color:var(--muted);line-height:1.35}
+
+/* the 7-day grid in the sheet */
+.wkcols{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;min-width:0}
+.wkcols .cc{height:26px;border-radius:5px}
+.wkcols .fd b{font-size:13px;color:var(--ink);font-weight:700}
+.calcard .fwnote{margin:0}
+#sheet .calcard .calcardhd h3{color:var(--ink)}
+.callegend{flex-wrap:nowrap;gap:4px 12px;white-space:nowrap}
+.callegend .calnote{flex-basis:auto;white-space:normal}
+.callegend:has(.calnote){flex-wrap:wrap}
+@media (max-width:420px){.callegend{font-size:11px;gap:4px 9px}.callegend .cc{width:10px;height:10px}}
