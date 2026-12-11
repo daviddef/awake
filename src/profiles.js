@@ -4,7 +4,7 @@
  * (8:00 to 17:30 is good, evenings are fine), and three routines are named when a call touches them: the school run, dinner and the
  * kids' bedtime. The routine times are TYPICAL defaults, set at the top of the panel, and they travel in the link so the people you
  * send it to see your family's times, not ours. Nothing here is a fact about a country. */
-import { WORK_BANDS, minuteOfDay } from "./zones.js?v=bc4c3a9f72";
+import { WORK_BANDS, minuteOfDay } from "./zones.js?v=04efb40e5a";
 
 export const FAMILY_BANDS = [[480, 1050, 0], [420, 480, 1], [1050, 1230, 1], [360, 420, 2], [1230, 1350, 2]];
 
@@ -72,3 +72,11 @@ export const DAY_MARKS = [
 ];
 /** The marks a half-hour slot starting at `min` belongs to: [{mark, first}]. */
 export const marksAt = min => DAY_MARKS.filter(m => min >= m.from && min < m.to).map(m => ({ mark: m, first: min === m.from }));
+
+/** Sky cues, marked on the clock hour they belong to (a rough guide: sunrise near 6, midday, midnight). Never on an hour that already carries a day mark. */
+export const SKY_MARKS = [
+  { min: 0, icon: "moon", label: "Midnight" },
+  { min: 360, icon: "sunrise", label: "Around sunrise" },
+  { min: 720, icon: "sun", label: "Midday" },
+];
+export const skyAt = min => SKY_MARKS.find(m => m.min === min) || null;

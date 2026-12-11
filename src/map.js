@@ -4,9 +4,9 @@
  * Leaflet is loaded by index.html from a CDN. If it did not load (offline, blocked) createMap returns null and the page works
  * exactly as before without a map. Everything on the map is drawn from DOM nodes with textContent, never innerHTML, because place
  * names come from the link a visitor was sent. The map only DISPLAYS what the timeline already decided; it never decides an hour. */
-import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=bc4c3a9f72";
-import { gcArc, coverBox } from "./geo.js?v=bc4c3a9f72";
-import { icon } from "./icons.js?v=bc4c3a9f72";
+import { sunAt, altitudeDeg, shadeAlpha } from "./sun.js?v=04efb40e5a";
+import { gcArc, coverBox } from "./geo.js?v=04efb40e5a";
+import { icon } from "./icons.js?v=04efb40e5a";
 
 const TILES = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const ATTRIBUTION = "Imagery &copy; Esri, Maxar, Earthstar Geographics";   // a fixed string of ours, not user text
@@ -134,7 +134,14 @@ export function createMap(host, { onPick, onRemoveMe, onStory } = {}) {
     const c = coverBox(shown), padLon = Math.max(0, (4 - c.lonSpan) / 2), padLat = Math.max(0, (4 - (c.north - c.south)) / 2);
     const box = L.latLngBounds([Math.max(-82, c.south - padLat), c.west - padLon], [Math.min(82, c.north + padLat), c.east + padLon]);
     // The room around it covers the search box above, the meeting chip below and the buttons at the side.
-    const padX = wide ? 110 : 40, padTop = wide ? 120 : 130, padBottom = wide ? 90 : 120;
+    // On a phone the search box is ABOVE the map (not over it) and the map is only about 210 to 280px tall, so the room kept clear is the
+    // button row at the top and the chip at the bottom, and never more than about 60% of the height: with too much, the space left for the
+    // places went to nothing and the map zoomed in on empty sea.
+    const phone = window.matchMedia && window.matchMedia("(max-width:640px)").matches;
+    const padX = wide ? 110 : phone ? 36 : 40;
+    let padTop = wide ? 120 : phone ? 50 : 130, padBottom = wide ? 90 : phone ? 72 : 120;
+    const maxPad = host.clientHeight * 0.6;
+    if (padTop + padBottom > maxPad && host.clientHeight > 0) { const k = maxPad / (padTop + padBottom); padTop *= k; padBottom *= k; }
     const zoom = Math.min(6, Math.max(map.getMinZoom(), map.getBoundsZoom(box, false, L.point(padX * 2, padTop + padBottom))));
     const centre = box.getCenter();
     map.setView(map.unproject(map.project(centre, zoom).add([0, (padBottom - padTop) / 2]), zoom), zoom, { animate: false });
