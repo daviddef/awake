@@ -62,6 +62,14 @@ export function hereFromBrowser(tz) {
   return { name: city || "You", country: "", timeZone: tz, lat: null, lon: null, you: true };
 }
 
+/** The country of a zone only when every bundled place in that zone is in the same country (Asia/Tokyo is Japan; Africa/Maputo is several).
+ *  It lets a place with no country of its own, such as the clock in your own browser, still get its public holidays and school terms
+ *  without guessing across a border. "" when the zone is not in the list or is shared. */
+export function sureCountryForZone(seed, tz) {
+  const cs = new Set(seed.filter(p => p.timeZone === tz).map(p => p.country));
+  return cs.size === 1 ? [...cs][0] : "";
+}
+
 /** The country a zone most belongs to, from the largest bundled place in it ("Australia/Brisbane" -> AU). Used only to pick how
  *  a time is worded (AEST, 9 am), never shown as a fact about the person. "" when the zone is not in the list. */
 export function countryForZone(seed, tz) {

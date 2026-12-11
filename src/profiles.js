@@ -4,7 +4,7 @@
  * (8:00 to 17:30 is good, evenings are fine), and three routines are named when a call touches them: the school run, dinner and the
  * kids' bedtime. The routine times are TYPICAL defaults, set at the top of the panel, and they travel in the link so the people you
  * send it to see your family's times, not ours. Nothing here is a fact about a country. */
-import { WORK_BANDS, minuteOfDay } from "./zones.js?v=9ca9f4b574";
+import { WORK_BANDS, minuteOfDay } from "./zones.js?v=29ca6dde4e";
 
 export const FAMILY_BANDS = [[480, 1050, 0], [420, 480, 1], [1050, 1230, 1], [360, 420, 2], [1230, 1350, 2]];
 
@@ -27,6 +27,42 @@ export function routineWindows(r = DEFAULT_ROUTINES) {
     { id: "bed", label: "Kids' bedtime", icon: "bed", from: r.bed - 45, to: r.bed + 15 },
   ];
 }
+
+/** "Kind" mode keeps clear of the hours a family is busy: the school drop-off, the school pick-up, dinner and the kids' bedtime wind-down; and of
+ *  weekends and public holidays (below). The drop-off, dinner and bedtime follow the routines set at the top of the panel; the pick-up is a
+ *  typical 15:00 to 16:00 (it is not one of the three routines a link carries). */
+export const PICKUP = [900, 960];
+export function kindWindows(r = DEFAULT_ROUTINES) {
+  return [
+    { id: "dropoff", from: r.school[0], to: r.school[1] },
+    { id: "pickup", from: PICKUP[0], to: PICKUP[1] },
+    { id: "dinner", from: r.dinner[0], to: r.dinner[1] },
+    { id: "bed", from: r.bed - 45, to: r.bed + 15 },
+  ];
+}
+/** The ids of the Kind windows that a stretch of `durMin` minutes starting at `startMs` lands on, for someone in `tz`. */
+export function kindHits(tz, startMs, durMin, routines = DEFAULT_ROUTINES) {
+  const s = minuteOfDay(tz, startMs), e = s + durMin;
+  return kindWindows(routines).filter(w => overlaps(s, e, w.from, w.to)).map(w => w.id);
+}
+export const kindClash = (tz, startMs, durMin, routines) => kindHits(tz, startMs, durMin, routines).length > 0;
+export const KIND_WORDS = { dropoff: "the school drop-off", pickup: "the school pick-up", dinner: "dinner", bed: "bedtime" };
+
+/** A country's weekend, as ISO weekdays (1 Monday to 7 Sunday). It is not Saturday and Sunday everywhere: Friday and Saturday in Israel, Egypt,
+ *  Saudi Arabia and much of the Middle East, Thursday and Friday in Afghanistan, Friday alone in Iran, Sunday alone in India. The browser knows this
+ *  from the Unicode CLDR calendar data (Intl.Locale weekInfo); where it does not, Saturday and Sunday. */
+const WEEKENDS = new Map();
+export function weekendDays(code) {
+  const k = String(code || "").toUpperCase();
+  if (WEEKENDS.has(k)) return WEEKENDS.get(k);
+  let days = [6, 7];
+  try {
+    if (/^[A-Z]{2}$/.test(k)) { const l = new Intl.Locale("en", { region: k }), w = l.getWeekInfo ? l.getWeekInfo() : l.weekInfo; if (w && Array.isArray(w.weekend) && w.weekend.length) days = [...w.weekend]; }
+  } catch { /* an old browser: Saturday and Sunday */ }
+  WEEKENDS.set(k, days); return days;
+}
+export const isoWeekday = (y, mo, d) => new Date(Date.UTC(y, mo - 1, d)).getUTCDay() || 7;
+export const onWeekend = (code, y, mo, d) => weekendDays(code).includes(isoWeekday(y, mo, d));
 
 /** Valid routines from untrusted values, else the defaults. */
 export function cleanRoutines(r) {

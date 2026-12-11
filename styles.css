@@ -885,3 +885,31 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .pin.placed .lab{position:absolute;left:10px;top:-14px;margin:0;z-index:1}
 .pin.placed .lead{position:absolute;left:0;top:0;height:2px;margin-top:-1px;transform-origin:0 50%;border-radius:1px;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.35);pointer-events:none;z-index:0}
 .pin.placed:hover,.pin.placed:focus-within{z-index:5}
+/* Which hours to show: All, Reasonable, Kind */
+.okmode{display:inline-flex;border:1px solid var(--line2);border-radius:999px;background:var(--panel);padding:2px;gap:2px}
+.okmode button{border:0;background:none;color:var(--muted);font:600 12.5px var(--sans);padding:4px 11px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.okmode button[aria-checked="true"]{background:var(--accent);color:#fff}
+.okmode button[data-m="kind"][aria-checked="true"]{background:#d6619a}
+.okmode button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.viewbar .okmode{order:2}
+@media (max-width:560px){.okmode button{font-size:11.5px;padding:4px 8px}}
+/* the Everyone row is one thin strip: the colour of each hour for the whole group, with the best starts as numbered dots sitting on the time they mean */
+.who.every,.track.every{--rh:34px}
+.who.every{gap:0;align-content:center}
+.who.every .nm{font:700 13px var(--sans);line-height:1.2;padding:0;overflow:hidden;text-overflow:ellipsis}
+.who.every .ev{font-size:10.5px;line-height:1.15}
+.track.every .opt.mk{width:26px;height:26px;border-radius:50%;border-width:2px;gap:0;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.track.every .opt.mk b{font:800 13px/1 var(--sans)}
+.track.every .opt.mk span{display:none}
+.track.every .opt.mk.on{box-shadow:0 0 0 3px var(--accent),0 1px 4px rgba(0,0,0,.45);z-index:5}
+@media (max-width:560px){.track.every .opt.mk{width:24px;height:24px}.track.every .opt.mk b{font-size:12px}}
+/* Kind: hours that are off bounds (a weekend, a holiday, a family hour) but still have to be shown are hatched */
+.cell.off,.vc.off{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 3px,transparent 3px 7px)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.shortnote{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;color:var(--ink)}
+.shortnote .tbtn{background:var(--accent);border-color:var(--accent);color:#fff}
+/* a light divider under every row (names and timeline), in the middle of the gap, so the rows read as one line each */
+.names>.who:not(:last-child)::after{content:"";position:absolute;left:-12px;right:0;bottom:-4.5px;height:1px;background:color-mix(in srgb,var(--ink) 13%,transparent);pointer-events:none}
+.tracks>.rdiv{position:absolute;left:0;right:0;height:1px;margin-top:-.5px;background:color-mix(in srgb,var(--ink) 13%,transparent);pointer-events:none;z-index:1}
+/* the time under each name starts at the same left edge as the name */
+.who .lt .lti{text-align:left}
+.who .lt .lti::-webkit-datetime-edit{padding:0;text-align:left}

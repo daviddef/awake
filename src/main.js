@@ -1,24 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=9ca9f4b574";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=9ca9f4b574";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=9ca9f4b574";
-import { API_BASE, SEED_URL } from "./config.js?v=9ca9f4b574";
-import { fetchHeadlines, ago } from "./news.js?v=9ca9f4b574";
-import { greetingsText, greetingsFor } from "./greetings.js?v=9ca9f4b574";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=9ca9f4b574";
-import { parseAsk, splitList } from "./ask.js?v=9ca9f4b574";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=9ca9f4b574";
-import { buildIcs } from "./ics.js?v=9ca9f4b574";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=9ca9f4b574";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt } from "./profiles.js?v=9ca9f4b574";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=9ca9f4b574";
-import { saveLast, readLast } from "./last.js?v=9ca9f4b574";
-import { sheetFor } from "./zonesheet.js?v=9ca9f4b574";
-import { createMap } from "./map.js?v=9ca9f4b574";
-import { pinPoint, nearestPlace } from "./geo.js?v=9ca9f4b574";
-import { sunTimes } from "./sun.js?v=9ca9f4b574";
-import { icon, moodOf } from "./icons.js?v=9ca9f4b574";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=9ca9f4b574";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=9ca9f4b574";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=29ca6dde4e";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=29ca6dde4e";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone } from "./places.js?v=29ca6dde4e";
+import { API_BASE, SEED_URL } from "./config.js?v=29ca6dde4e";
+import { fetchHeadlines, ago } from "./news.js?v=29ca6dde4e";
+import { greetingsText, greetingsFor } from "./greetings.js?v=29ca6dde4e";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=29ca6dde4e";
+import { parseAsk, splitList } from "./ask.js?v=29ca6dde4e";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=29ca6dde4e";
+import { buildIcs } from "./ics.js?v=29ca6dde4e";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=29ca6dde4e";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, KIND_WORDS } from "./profiles.js?v=29ca6dde4e";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=29ca6dde4e";
+import { saveLast, readLast } from "./last.js?v=29ca6dde4e";
+import { sheetFor } from "./zonesheet.js?v=29ca6dde4e";
+import { createMap } from "./map.js?v=29ca6dde4e";
+import { pinPoint, nearestPlace } from "./geo.js?v=29ca6dde4e";
+import { sunTimes } from "./sun.js?v=29ca6dde4e";
+import { icon, moodOf } from "./icons.js?v=29ca6dde4e";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=29ca6dde4e";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=29ca6dde4e";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -56,21 +56,45 @@ const isHour = (ds, i) => partsAt(anchor(), ds + i * STEP).mi === 0;
 const slotIndex = () => Math.max(0, Math.min(SLOTS - 1, (state.live ? Math.floor : Math.round)((state.startMs - dayStart()) / STEP)));   // live: the half hour we are in
 /* "Show only reasonable": the half hours when anyone would be asleep, up very early or out late (a tier above 1) are left out of both views.
  * SM maps a slot of the day (0..47) to its place among the shown ones. If no half hour suits everyone, every half hour is shown and a note says so. */
-let onlyOk = true; try { if (localStorage.getItem("awake-ok") === "0") onlyOk = false; } catch { /* private window */ }   // on unless this visitor switched it off
+/* Three settings: "all" every half hour, "ok" Reasonable (the default), "kind" Reasonable and also clear of the school drop-off, pick-up and dinner
+ * at every place (profiles.js kindClash). Saved as awake-ok: 0 all, 1 reasonable, 2 kind. */
+let filterMode = "ok"; try { const v = localStorage.getItem("awake-ok"); if (v === "0") filterMode = "all"; else if (v === "2") filterMode = "kind"; } catch { /* private window */ }
+let onlyOk = filterMode !== "all";
 let SM = { list: Array.from({ length: SLOTS }, (_, i) => i), pos: Array.from({ length: SLOTS }, (_, i) => i), n: SLOTS, on: false, none: false };
+/** Why this stretch is off bounds for Kind at place `p`, or "": its weekend, a public holiday there, or one of the family hours (drop-off, pick-up, dinner, bedtime). */
+function offBounds(p, ms, durMin) {
+  const pr = partsAt(p.timeZone, ms);
+  if (onWeekend(cc(p), pr.y, pr.mo, pr.d)) return "weekend";
+  const h = holidayAt(holDocs.get(ccOf(p)), p.timeZone, ms);
+  if (h && (h.level === "n" || h.level === "m")) return "holiday";
+  return kindHits(p.timeZone, ms, durMin, state.routines)[0] || "";
+}
+/** When Kind has to show hours it would rather leave out, they are hatched and say why. */
+const OFF_WORDS = { weekend: "a weekend there", holiday: "a public holiday there" };
+function markOff(c, p, ms) {
+  if (!SM.kindNone) return;
+  const r = offBounds(p, ms, STEP / 60000); if (!r) return;
+  c.classList.add("off"); c.title = `Off bounds for Kind: ${OFF_WORDS[r] || KIND_WORDS[r]}`;
+}
 function slotMap() {
   const all = Array.from({ length: SLOTS }, (_, i) => i);
   const ds = state.places.length && state.startMs != null ? dayStart() : 0, now = Date.now();
   let base = ds ? all.filter(i => ds + (i + 1) * STEP > now) : all;   // a half hour that is already over is not shown
   if (!base.length) base = all;                                       // a day wholly in the past is shown as it is
-  let list = base, none = false, relaxed = false;
+  let list = base, none = false, relaxed = false, kindNone = false; const kindWhy = {};
   if (onlyOk && ds) {
     // The hardest hour anyone has at each half hour. If none is reasonable for everyone (3 or more places far apart), keep the least bad ones.
     const w = base.map(i => Math.max(...state.places.map(p => tierAt(p.timeZone, ds + i * STEP, bands())))), m = Math.min(...w), lim = Math.max(1, m);
     if (m >= 3) none = true; else { list = base.filter((i, k) => w[k] <= lim); relaxed = m > 1; }
+    if (filterMode === "kind" && !none) {
+      // Kind: also leave out the half hours that fall on anyone's school drop-off, pick-up or dinner. If that leaves nothing, keep the reasonable hours.
+      const kind = list.filter(i => !state.places.some(p => offBounds(p, ds + i * STEP, STEP / 60000)));
+      if (kind.length) list = kind; else kindNone = true;
+      for (const i of base) for (const p of state.places) { const r = offBounds(p, ds + i * STEP, STEP / 60000); if (r === "weekend" || r === "holiday") (kindWhy[r] ||= new Set()).add(p.name); }
+    }
   }
   const pos = new Array(SLOTS).fill(-1); list.forEach((sl, k) => { pos[sl] = k; });
-  SM = { list, pos, n: list.length, on: onlyOk && !none, none: onlyOk && none, relaxed };
+  SM = { list, pos, n: list.length, on: onlyOk && !none, none: onlyOk && none, relaxed, kindNone, kindWhy };
   return SM;
 }
 const nearV = i => { if (SM.pos[i] >= 0) return SM.pos[i]; let b = 0, d = Infinity; SM.list.forEach((sl, k) => { const dd = Math.abs(sl - i); if (dd < d) { d = dd; b = k; } }); return b; };
@@ -89,13 +113,13 @@ const dayChip = (sh, short) => { const c = el("span", "dw s" + (sh > 0 ? "p" : "
 
 /* ---------- public holidays: loaded per country as places are added, then everything that shows a day re-renders ---------- */
 const holDocs = new Map();                                   // country code -> doc
-const ccOf = p => String((p && p.country) || "").toUpperCase();
+const ccOf = p => String((p && (p.country || p.zc)) || "").toUpperCase();   // zc: the country of a zone that belongs to only one (your own clock has no country of its own)
 function ensureHolidays() {
   ensureSchool();
   let pending = 0;
   for (const p of state.places) {
     const c = ccOf(p);
-    if (/^[A-Z]{2}$/.test(c) && !holDocs.has(c)) { holDocs.set(c, null); pending++; loadHolidays(c).then(doc => { holDocs.set(c, doc); if (--pending === 0) renderMeet(); }); }
+    if (/^[A-Z]{2}$/.test(c) && !holDocs.has(c)) { holDocs.set(c, null); pending++; loadHolidays(c).then(doc => { holDocs.set(c, doc); if (--pending === 0) { if (filterMode === "kind") renderBoard(); else renderMeet(); } }); }
   }
 }
 const schoolDocs = new Map();                                // country code -> doc (null where the country has no list)
@@ -168,8 +192,13 @@ function renderBoard() {
   sortEastToWest();
   WIN = computeWin();
   const ds = dayStart(), anchorTz = anchor();
-  slotMap(); $("oknote").hidden = !(SM.none || SM.relaxed);
-  $("oknote").textContent = SM.none ? "Someone is asleep at every hour, so every hour is shown." : "No hour is fully reasonable for everyone, so these are the least bad: someone is up very early or late.";
+  slotMap();
+  const andList = set => [...set].join(" and "), why = SM.kindWhy || {}, closed = [why.weekend && `a weekend in ${andList(why.weekend)}`, why.holiday && `a public holiday in ${andList(why.holiday)}`].filter(Boolean).join("; ");
+  $("oknote").hidden = !(SM.none || SM.relaxed || SM.kindNone || (filterMode === "kind" && closed));
+  $("oknote").textContent = SM.none ? "Someone is asleep at every hour, so every hour is shown."
+    : SM.kindNone ? `Kind has nothing to leave out: every reasonable hour is off bounds for someone (${closed || "school runs, dinner or bedtime"}). They are shown hatched; another day would be kinder.`
+    : SM.relaxed ? "No hour is fully reasonable for everyone, so these are the least bad: someone is up very early or late."
+    : `Kind leaves out hours that are off bounds: ${closed}.`;
   if (SM.pos[slotIndex()] < 0) {                                // the meeting sits on a shown half hour: the next one. If none is left, it stays and the frame is not drawn.
     const cur = slotIndex(), next = SM.list.find(sl => sl >= cur);
     if (next !== undefined) { state.live = false; syncLive(); state.startMs = ds + next * STEP; }
@@ -215,6 +244,7 @@ function renderBoard() {
       const ms = ds + i * STEP, pr = partsAt(p.timeZone, ms);
       const mm = pr.h * 60 + pr.mi, c = el("div", "cell t" + tierOfMinute(mm, bands()));
       if (gapAt(i)) { c.classList.add("gap"); }
+      markOff(c, p, ms);
       if (pr.mi === 0) c.append(el("span", "", String(pr.h)));
       if (pr.h === 0 && pr.mi === 0) { c.classList.add("day"); c.append(el("em", "", pr.dow)); }
       for (const { mark, first } of marksAt(mm)) {          // school drop-off, pick-up, dinner, bedtime: typical hours, marked on this place's own clock
@@ -322,7 +352,7 @@ function renderVBoard() {
     if (gapAt(i)) c.classList.add("gap"); if (isHour(ds, i) && SM.pos[i + 1] >= 0) c.classList.add("h1");
     c.title = `${clock(tz0, ds + (isHour(ds, i) ? i : i - 1) * STEP)} ${state.places[0].name}: ${VERDICT[t]}`; ev.append(c);
   }
-  const best = bestStarts(zs, ds, state.durMin, 3, bestOpts()).filter(b => SM.pos[b.i] >= 0);
+  const best = bestStarts(zs, ds, state.durMin, 12, bestOpts()).filter(b => SM.pos[b.i] >= 0).slice(0, 3);
   best.forEach((b, r) => {
     const sc = windowScore(zs, b.startMs, state.durMin, bands()), btn = el("button", "opt t" + sc.worst + " vopt"); btn.type = "button"; btn.dataset.start = String(b.startMs);
     btn.append(el("b", "", String(r + 1)), el("span", "", clock(tz0, b.startMs)));
@@ -338,6 +368,7 @@ function renderVBoard() {
     for (const i of SM.list) {
       const ms = ds + i * STEP, pr = partsAt(p.timeZone, ms), mm = pr.h * 60 + pr.mi, c = el("div", "vc t" + tierOfMinute(mm, bands()));
       if (gapAt(i)) c.classList.add("gap");
+      markOff(c, p, ms);
       if (pr.mi === 0) { c.append(el("span", "", String(pr.h))); if (SM.pos[i + 1] >= 0) c.classList.add("h1"); }   // an hour is one block: its number sits in the middle of the two half hours
       if (pr.h === 0 && pr.mi === 0) { c.classList.add("day"); c.append(el("em", "", pr.dow)); }
       for (const { mark, first } of marksAt(mm)) {
@@ -402,13 +433,13 @@ function centerMeetV() {
 $("vrows").addEventListener("click", () => setView("rows"));
 $("vcols").addEventListener("click", () => setView("cols"));
 setView(boardView);
-function setOk(on) {
-  onlyOk = !!on; try { localStorage.setItem("awake-ok", onlyOk ? "1" : "0"); } catch { /* private window */ }
-  $("okonly").setAttribute("aria-checked", String(onlyOk));
+function setFilter(mode) {
+  filterMode = mode; onlyOk = mode !== "all"; try { localStorage.setItem("awake-ok", mode === "all" ? "0" : mode === "kind" ? "2" : "1"); } catch { /* private window */ }
+  document.querySelectorAll("#okmode [data-m]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.m === mode)));
   if (state.places.length && state.startMs != null) renderBoard();
 }
-$("okonly").addEventListener("click", () => setOk(!onlyOk));
-$("okonly").setAttribute("aria-checked", String(onlyOk));
+document.querySelectorAll("#okmode [data-m]").forEach(b => b.addEventListener("click", () => setFilter(b.dataset.m)));
+document.querySelectorAll("#okmode [data-m]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.m === filterMode)));
 
 /** Move the meeting by k shown half hours (hidden ones are skipped). */
 const stepSlot = k => setSlot(SM.list[Math.max(0, Math.min(SM.n - 1, nearV(slotIndex()) + k))]);
@@ -709,9 +740,31 @@ function dodgeAxis(meet) {
     if (b.width && b.right > a.left - 6 && b.left < a.right + 6 && b.bottom > a.top && b.top < a.bottom) sp.style.visibility = "hidden";
   });
 }
+/** "A reasonable request is to shorten the meeting": when this meeting runs into someone's night (Reasonable) or their drop-off, pick-up, dinner or
+ *  bedtime (Kind), and a shorter length from the Length list would clear it, say so, with a button. A weekend or holiday cannot be fixed this way. */
+function renderShorten() {
+  const box = $("shortnote"); if (!box) return;
+  box.hidden = true;
+  if (!state.places.length || state.startMs == null || filterMode === "all") return;
+  const problem = dur => {
+    for (const p of state.places) {
+      if (windowScore([p.timeZone], state.startMs, dur, bands()).worst > 1) return { p, word: "the night" };
+      if (filterMode === "kind") { const r = offBounds(p, state.startMs, dur); if (r && r !== "weekend" && r !== "holiday") return { p, word: KIND_WORDS[r] }; }
+    }
+    return null;
+  };
+  const now = problem(state.durMin); if (!now) return;
+  const lengths = [...$("dur").options].map(o => +o.value).filter(v => v < state.durMin).sort((a, b) => b - a), fit = lengths.find(v => !problem(v));
+  if (!fit) return;
+  const lab = [...$("dur").options].find(o => +o.value === fit).textContent;
+  const msg = el("span", "", `Runs into ${now.word} in ${now.p.name}. A reasonable request: shorten the meeting to ${lab} and it clears everyone. `);
+  const btn = el("button", "tbtn", `Shorten to ${lab}`); btn.type = "button";
+  btn.addEventListener("click", () => { $("dur").value = String(fit); state.durMin = fit; renderMeet(); });
+  box.replaceChildren(msg, btn); box.hidden = false;
+}
 function renderMeet() {
   ensureHolidays(); ensureNews(); ensureWeather(); renderNewsAll();
-  syncMap(); queueSaveLast();
+  syncMap(); queueSaveLast(); renderShorten();
   if (!state.places.length) { $("when").replaceChildren(); $("best").replaceChildren(); return; }
   const ds = dayStart(), i = slotIndex(), tz0 = anchor(), startMs = state.startMs, endMs = startMs + state.durMin * 60000;
   const meet = $("meet");
@@ -808,11 +861,18 @@ function drawBands(everyTrack, ds, zs, tz0) {
     tracks.append(b); i = j;
   }
 }
+/** A light line in the gap under every row but the last, across the names and the timeline alike, so each place reads as one row. */
+function drawDividers(everyTrack) {
+  const tracks = everyTrack.parentElement; if (!tracks) return;
+  tracks.querySelectorAll(".rdiv").forEach(n => n.remove());
+  const rows = [...tracks.children].filter(n => n.classList.contains("track"));
+  rows.slice(0, -1).forEach(r => { const d = el("div", "rdiv"); d.style.top = (r.offsetTop + r.offsetHeight + 4) + "px"; tracks.append(d); });
+}
 function renderBest(ds) {
   const name = $("everyName"), track = $("everyTrack"); if (!name || !track) return;
   name.replaceChildren(); track.replaceChildren();
   const zs = zones(), tz0 = anchor(), opts = bestOpts();
-  const best = bestStarts(zs, ds, state.durMin, 3, opts).filter(b => SM.pos[b.i] >= 0);
+  const best = bestStarts(zs, ds, state.durMin, 12, opts).filter(b => SM.pos[b.i] >= 0).slice(0, 3);
   track.style.gridTemplateColumns = `repeat(${SM.n},minmax(0,1fr))`;
   for (const i of SM.list) {
     const startMs = ds + i * STEP, t = hourTier(ds, i);
@@ -820,7 +880,7 @@ function renderBest(ds) {
     c.title = `${clock(tz0, startMs)} ${state.places[0].name}: ${VERDICT[t]}`;
     track.append(c);
   }
-  drawBands(track, ds, zs, tz0);
+  drawBands(track, ds, zs, tz0); drawDividers(track);
   const optBtn = (b, r, onTrack) => {
     const sc = windowScore(zs, b.startMs, state.durMin, bands()), on = b.startMs === state.startMs, btn = el("button", "opt t" + sc.worst + (on ? " on" : "") + (onTrack ? " mk" : "")); btn.type = "button";
     btn.append(el("b", "", String(r + 1)), el("span", "", clock(tz0, b.startMs)));
@@ -885,7 +945,7 @@ $("groupsdlg").addEventListener("click", e => { if (e.target === $("groupsdlg"))
 }
 $("addme").addEventListener("click", () => {
   if (state.places.length >= MAX_PLACES) { setSource(`That is ${MAX_PLACES} places, the most a link can hold.`); return; }
-  const h = hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone); h.wording = countryForZone(seed, h.timeZone);
+  const h = hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone); h.wording = countryForZone(seed, h.timeZone); h.zc = sureCountryForZone(seed, h.timeZone);
   state.me = true; state.places.unshift(h); chooseStart(state.startMs); renderBoard();
 });
 /** "Use my location": an explicit tap asks the browser where you are, then the nearest bundled city stands for you. The position itself is
@@ -899,7 +959,7 @@ $("locbtn").addEventListener("click", () => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, hit = nearestPlace(seed, pos.coords.latitude, pos.coords.longitude);
     const h = hereFromBrowser(tz);
     if (hit) { h.name = hit.name; h.country = hit.country || ""; h.timeZone = hit.timeZone || tz; h.lat = hit.lat; h.lon = hit.lon; }
-    h.wording = countryForZone(seed, h.timeZone);
+    h.wording = countryForZone(seed, h.timeZone); h.zc = sureCountryForZone(seed, h.timeZone);
     state.me = true;
     if (state.places[0] && state.places[0].you) state.places[0] = h;
     else {
@@ -1274,7 +1334,7 @@ function renderGroups(note) {
     load.type = del.type = "button";
     load.addEventListener("click", () => {
       state.places = g.places.map(p => ({ ...p })); state.durMin = g.durMin;
-      for (const p of state.places) if (!p.country) p.wording = countryForZone(seed, p.timeZone);
+      for (const p of state.places) if (!p.country) { p.wording = countryForZone(seed, p.timeZone); p.zc = sureCountryForZone(seed, p.timeZone); }
       syncMode(); chooseStart(); renderBoard(); window.scrollTo({ top: 0, behavior: "smooth" });
     });
     del.addEventListener("click", () => { deleteGroup(s, g.id); renderGroups(`Deleted "${g.name}".`); });
@@ -1339,7 +1399,7 @@ function load() {
   if (last && state.me) {          // the saved places never include your own clock (it is where you are NOW), so put it first again
     state.places = [hereFromBrowser(tz), ...state.places.filter(p => p.timeZone !== tz)].slice(0, MAX_PLACES);
   }
-  for (const p of state.places) if (!p.country) p.wording = countryForZone(seed, p.timeZone);
+  for (const p of state.places) if (!p.country) { p.wording = countryForZone(seed, p.timeZone); p.zc = sureCountryForZone(seed, p.timeZone); }
   state.live = from.startMs == null;                    // a link with a time is that meeting; a bare address is "right now"
   syncLive();
   chooseStart(from.startMs);
