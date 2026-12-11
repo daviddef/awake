@@ -997,3 +997,34 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .adv.a3{color:#f0a53a}.adv.a4{color:#ff6b6b}
 .hadv .adv-lv{padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:#10151c!important}
 .hadv .adv-lv.a1{background:#8fdca0}.hadv .adv-lv.a2{background:#ecca66}.hadv .adv-lv.a3{background:#f3ad4a}.hadv .adv-lv.a4{background:#ff7a7a}
+
+/* the holiday calendar: green working days, red weekends, dark public holidays */
+:root{--cal-work:#74c493;--cal-wkend:#e0707c;--cal-hol:#4a0f1c;--cal-holline:#4a0f1c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cal-work:#2f8a5c;--cal-wkend:#b04555;--cal-hol:#1a0509;--cal-holline:#8a3446}}
+:root[data-theme="dark"]{--cal-work:#2f8a5c;--cal-wkend:#b04555;--cal-hol:#1a0509;--cal-holline:#8a3446}
+.calbody{display:grid;gap:12px;padding:4px 2px}
+.calrange{margin:0;color:var(--muted);font-size:13px}
+.calgrid{display:grid;gap:5px;min-width:0}
+.calrow,.calhead{display:grid;grid-template-columns:minmax(64px,92px) 1fr;gap:6px;align-items:center;min-width:0}
+.calname{display:flex;align-items:center;gap:5px;min-width:0;font-size:13px}.calname b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.calname .mflag{flex:none}
+.calstrip{display:grid;grid-template-columns:repeat(30,1fr);gap:1px;min-width:0}
+.calstrip .cc{height:22px;border-radius:2px}
+.cc{display:block;background:var(--cal-work)}
+.cc.weekend{background:var(--cal-wkend)}
+.cc.holiday{background:var(--cal-hol);box-shadow:inset 0 0 0 1px var(--cal-holline)}
+.cc.some{background:var(--cal-hol);background-image:repeating-linear-gradient(135deg,transparent 0 3px,rgba(255,255,255,.28) 3px 4px);box-shadow:inset 0 0 0 1px var(--cal-holline)}
+.cc.today{outline:2px solid var(--ink);outline-offset:-2px}
+.cc.m1{box-shadow:inset 2px 0 0 var(--bg)}
+.calticks{display:grid;grid-template-columns:repeat(30,1fr);gap:1px;font-size:10px;color:var(--muted);line-height:1.1;min-width:0}
+.calticks .ct{position:relative;height:22px;display:block}
+.calticks .ct.on{font-weight:700;color:var(--ink)}
+.calticks .ct small{position:absolute;left:0;top:11px;font-size:9px;font-weight:600;color:var(--muted);white-space:nowrap}
+.callegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
+.callegend .cli{display:inline-flex;align-items:center;gap:5px}.callegend .cc{width:12px;height:12px;border-radius:3px}
+.callegend.small{font-size:11px;gap:4px 10px;margin-top:6px}.callegend.small .cc{width:10px;height:10px}
+.caldetail{margin:0;min-height:1.4em}
+.callist h3{margin:4px 0 6px;font-size:14px}.callist ul{margin:0 0 8px;padding-left:18px;font-size:13px}.callist li{margin:2px 0}
+.hcal{display:grid;gap:4px}.hcal .calstrip{margin:2px 0}.hcal .calstrip .cc{height:16px}
+.calall{justify-self:start;font-size:12px;padding:3px 10px}
+@media (max-width:560px){.calrow,.calhead{grid-template-columns:86px 1fr}.calname{font-size:12px}}

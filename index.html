@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="./styles.css?v=dcd789693a">
+<link rel="stylesheet" href="./styles.css?v=f0d4875600">
 </head>
 <body>
 <header class="top">
@@ -30,6 +30,7 @@
     <nav id="menu" class="menu" aria-label="Menu" hidden>
       <button id="m-zones" type="button" role="menuitem">What do EST, GMT and UTC+10 mean?</button>
       <button id="m-clocks" type="button" role="menuitem">Flip clocks: the time right now</button>
+      <button id="m-cal" type="button" role="menuitem">Holiday calendar: the next 30 days</button>
       <button id="m-credits" type="button" role="menuitem">Credits and data sources</button>
     </nav>
   </div>
@@ -171,6 +172,16 @@
   </div>
 </dialog>
 
+<dialog id="caldlg" class="sheet" aria-labelledby="cal-title">
+  <div class="sheet-card">
+    <header class="sheet-head">
+      <div class="sheet-id"><h2 id="cal-title">Next 30 days</h2></div>
+      <button id="cal-close" type="button" class="ghost" aria-label="Close">×</button>
+    </header>
+    <div id="calbody" class="calbody"></div>
+  </div>
+</dialog>
+
 <dialog id="creditsdlg" class="sheet" aria-labelledby="credits-title">
   <div class="sheet-card">
     <header class="sheet-head">
@@ -201,6 +212,6 @@
           async src="//gc.zgo.at/count.js"></script>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script type="module" src="./src/main.js?v=dcd789693a"></script>
+<script type="module" src="./src/main.js?v=f0d4875600"></script>
 </body>
 </html>
