@@ -1,24 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=62d77d7c41";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=62d77d7c41";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=62d77d7c41";
-import { API_BASE, SEED_URL } from "./config.js?v=62d77d7c41";
-import { fetchHeadlines, ago } from "./news.js?v=62d77d7c41";
-import { greetingsText, greetingsFor } from "./greetings.js?v=62d77d7c41";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=62d77d7c41";
-import { parseAsk, splitList } from "./ask.js?v=62d77d7c41";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=62d77d7c41";
-import { buildIcs } from "./ics.js?v=62d77d7c41";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=62d77d7c41";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=62d77d7c41";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=62d77d7c41";
-import { saveLast, readLast } from "./last.js?v=62d77d7c41";
-import { sheetFor } from "./zonesheet.js?v=62d77d7c41";
-import { createMap } from "./map.js?v=62d77d7c41";
-import { pinPoint } from "./geo.js?v=62d77d7c41";
-import { sunTimes } from "./sun.js?v=62d77d7c41";
-import { icon, moodOf } from "./icons.js?v=62d77d7c41";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=62d77d7c41";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=62d77d7c41";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=a8424ddbb0";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=a8424ddbb0";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=a8424ddbb0";
+import { API_BASE, SEED_URL } from "./config.js?v=a8424ddbb0";
+import { fetchHeadlines, ago } from "./news.js?v=a8424ddbb0";
+import { greetingsText, greetingsFor } from "./greetings.js?v=a8424ddbb0";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=a8424ddbb0";
+import { parseAsk, splitList } from "./ask.js?v=a8424ddbb0";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=a8424ddbb0";
+import { buildIcs } from "./ics.js?v=a8424ddbb0";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=a8424ddbb0";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt } from "./profiles.js?v=a8424ddbb0";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=a8424ddbb0";
+import { saveLast, readLast } from "./last.js?v=a8424ddbb0";
+import { sheetFor } from "./zonesheet.js?v=a8424ddbb0";
+import { createMap } from "./map.js?v=a8424ddbb0";
+import { pinPoint, nearestPlace } from "./geo.js?v=a8424ddbb0";
+import { sunTimes } from "./sun.js?v=a8424ddbb0";
+import { icon, moodOf } from "./icons.js?v=a8424ddbb0";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=a8424ddbb0";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=a8424ddbb0";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -843,6 +843,30 @@ $("addme").addEventListener("click", () => {
   const h = hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone); h.wording = countryForZone(seed, h.timeZone);
   state.me = true; state.places.unshift(h); chooseStart(state.startMs); renderBoard();
 });
+/** "Use my location": an explicit tap asks the browser where you are, then the nearest bundled city stands for you. The position itself is
+ *  used only to pick that city (nothing is stored or sent); the pin and the weather use the city's own coordinates. */
+$("locbtn").addEventListener("click", () => {
+  const btn = $("locbtn");
+  if (!navigator.geolocation) { setSource("This browser cannot say where you are. Your clock's time zone is already used."); return; }
+  btn.setAttribute("aria-busy", "true");
+  navigator.geolocation.getCurrentPosition(pos => {
+    btn.removeAttribute("aria-busy");
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone, hit = nearestPlace(seed, pos.coords.latitude, pos.coords.longitude);
+    const h = hereFromBrowser(tz);
+    if (hit) { h.name = hit.name; h.country = hit.country || ""; h.timeZone = hit.timeZone || tz; h.lat = hit.lat; h.lon = hit.lon; }
+    h.wording = countryForZone(seed, h.timeZone);
+    state.me = true;
+    if (state.places[0] && state.places[0].you) state.places[0] = h;
+    else {
+      if (state.places.length >= MAX_PLACES) state.places.pop();
+      state.places.unshift(h);
+    }
+    chooseStart(state.startMs); renderBoard(); if (mapView) mapView.fit();
+  }, err => {
+    btn.removeAttribute("aria-busy");
+    setSource(err && err.code === 1 ? "Location is off for this site, so your clock's time zone is used. Allow it in the browser to pin where you are." : "Could not find where you are just now. Your clock's time zone is used.");
+  }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+});
 function removePlace(i) {
   if (i === 0 && state.me) state.me = false;             // the first place is "me": taking it away is planning for other people
   state.places.splice(i, 1);
@@ -1100,7 +1124,7 @@ $("copy").addEventListener("click", async () => {
   catch { out.textContent = "Copy the address from the bar: it holds this meeting."; }
   setTimeout(() => { out.textContent = ""; }, 3000);
 });
-function syncMode() { $("modenote").textContent = MODES.work.note; }
+function syncMode() { /* the working-day wording lives in the colour key in the footer */ }
 $("copymsg").addEventListener("click", async () => {
   const out = $("copiedmsg");
   try { await navigator.clipboard.writeText($("msg").textContent); out.textContent = "Message copied."; }
@@ -1263,8 +1287,12 @@ function load() {
   const last = from.places.length ? null : readLast(store()), keep = last && !q.has("m") && !q.has("d");
   state.durMin = keep ? last.durMin : DURATIONS.includes(from.durMin) ? from.durMin : 60;
   state.mode = "work"; state.routines = { ...DEFAULT_ROUTINES }; syncMode();          // links and saved groups from the old family mode open as plain work meetings
-  state.me = from.me !== false;
-  state.places = from.places.length ? from.places : last ? last.places : [hereFromBrowser(Intl.DateTimeFormat().resolvedOptions().timeZone)];
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  state.me = last ? last.me : from.me !== false;
+  state.places = from.places.length ? from.places : last ? last.places : [hereFromBrowser(tz)];
+  if (last && state.me) {          // the saved places never include your own clock (it is where you are NOW), so put it first again
+    state.places = [hereFromBrowser(tz), ...state.places.filter(p => p.timeZone !== tz)].slice(0, MAX_PLACES);
+  }
   for (const p of state.places) if (!p.country) p.wording = countryForZone(seed, p.timeZone);
   state.live = from.startMs == null;                    // a link with a time is that meeting; a bare address is "right now"
   syncLive();

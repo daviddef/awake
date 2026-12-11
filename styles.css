@@ -783,3 +783,12 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 /* "Live now / Back to now" sits with the other timeline controls */
 .viewbar .nowbtn{padding:5px 14px;border-radius:999px;background:var(--panel);font:600 12.5px var(--sans);cursor:pointer}
 .viewbar .nowbtn:not(.on){color:var(--ink);border-color:var(--accent)}
+@media (max-width:560px){.viewsw button{padding:6px 14px}.viewsw button .vl{display:none}.viewsw button .ic{width:18px;height:18px}}
+/* The colour key: an aligned grid (two columns) on phones, one tidy row on wide screens. */
+.foot .legend{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:8px 28px;align-items:center;margin:0 0 14px}
+.foot .legend .lg{margin:0;gap:8px}
+.foot .legend .sw,.foot .legend .bkey i{width:16px;height:16px;border-radius:5px}
+.foot .legend .bkey,.foot .legend .dmkey{grid-column:1/-1;margin:0;gap:8px;white-space:normal;align-items:center}
+.foot .legend .dmkey .ic{width:16px;height:16px;flex:none;margin:0}
+.foot .legend .dmkey .ic+.ic{margin-left:-2px}
+@media (min-width:720px){.foot .legend{display:flex;flex-wrap:wrap;gap:8px 26px}.foot .legend .bkey,.foot .legend .dmkey{grid-column:auto}}

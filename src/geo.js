@@ -73,3 +73,18 @@ export function coverBox(points) {
   const lats = points.map(p => p.lat);
   return { south: Math.min(...lats), north: Math.max(...lats), west, east, lonSpan: east - west };
 }
+
+/** The bundled place nearest to a point (great-circle), or null. Used to turn a position into a city name WITHOUT keeping or sending the
+ *  position itself: callers keep the place's own coordinates, which are city-level. */
+export function nearestPlace(seed, lat, lon) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const rad = Math.PI / 180;
+  let best = null, bestD = Infinity;
+  for (const s of seed || []) {
+    if (!Number.isFinite(s.lat) || !Number.isFinite(s.lon)) continue;
+    const a = Math.sin((s.lat - lat) * rad / 2) ** 2 + Math.cos(lat * rad) * Math.cos(s.lat * rad) * Math.sin((s.lon - lon) * rad / 2) ** 2;
+    const d = 2 * Math.asin(Math.min(1, Math.sqrt(a)));
+    if (d < bestD) { bestD = d; best = s; }
+  }
+  return best;
+}

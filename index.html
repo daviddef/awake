@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="./styles.css?v=62d77d7c41">
+<link rel="stylesheet" href="./styles.css?v=a8424ddbb0">
 </head>
 <body>
 <header class="top">
@@ -50,6 +50,7 @@
       <button id="zin" type="button" class="rb" aria-label="Zoom in"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="zout" type="button" class="rb" aria-label="Zoom out"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M5 12h14"/></svg></button>
       <button id="fit" type="button" class="rb" aria-label="Fit everyone in view"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="locbtn" type="button" class="rb" aria-label="Use my location" title="Use my location: pins the nearest city to where you are (asks your browser first; nothing is stored or sent)"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       <button id="nightbtn" type="button" class="rb" aria-pressed="true" aria-label="Show day and night"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
       <button id="lockbtn" type="button" class="rb" aria-pressed="true" aria-label="Lock the map's night to the timeline" title="Locked: the map's night moves with the timeline. Click to show right now instead."><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path id="lockarc" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
       <div class="rbwrap">
@@ -67,10 +68,9 @@
   </section>
 
   <section id="boardwrap" class="board-wrap" aria-label="Timeline">
-    <p id="modenote" class="fine modenote"></p>
-    <div class="viewbar"><div class="viewsw" role="group" aria-label="How to lay out the timeline">
-      <button id="vrows" type="button" aria-pressed="true" title="Places in rows, times across"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Rows</button>
-      <button id="vcols" type="button" aria-pressed="false" title="Places in columns, times down the page"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/></svg>Columns</button>
+        <div class="viewbar"><div class="viewsw" role="group" aria-label="How to lay out the timeline">
+      <button id="vrows" type="button" aria-pressed="true" aria-label="Places in rows, times across" title="Places in rows, times across"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="vl">Rows</span></button>
+      <button id="vcols" type="button" aria-pressed="false" aria-label="Places in columns, times down the page" title="Places in columns, times down the page"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 4v16M12 4v16M18 4v16"/></svg><span class="vl">Columns</span></button>
     </div>
       <button id="okonly" class="okonly" type="button" role="switch" aria-checked="false" title="Hide the half hours when anyone is asleep, up very early or out late (before 07:00 or from 22:00 their time)"><span class="sw2" aria-hidden="true"></span>Reasonable</button>
       <button id="nowbtn" type="button" class="ghost nowbtn" aria-pressed="true" title="Put the meeting back at the present moment and keep it there">Live now</button>
@@ -173,7 +173,7 @@
 <footer class="foot fine">
   <div class="legend" aria-hidden="true">
       <span class="lg"><i class="sw t0"></i>working hours</span> <span class="lg"><i class="sw t1"></i>early or evening</span> <span class="lg"><i class="sw t2"></i>very early or late</span> <span class="lg"><i class="sw t3"></i>night</span>
-      <span class="dmkey"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M7 9a5 5 0 0 1 10 0v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z"/><path d="M10 4.2V3h4v1.2"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M4 11h16"/><path d="M7 20v-4M17 20v-4"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 3v7a2 2 0 0 0 4 0V3"/><path d="M8 3v18"/><path d="M17 3c-2 1.5-3 4-3 6.5 0 1.8 1 2.5 3 2.5v9"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 19V6"/><path d="M3 15h18v4"/><path d="M21 15v-2.5A2.5 2.5 0 0 0 18.5 10H11v5"/></svg>school drop-off, pick-up, dinner, bedtime (typical hours)</span>
+      <span class="dmkey" title="School drop-off and pick-up, dinner and bedtime at typical hours"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M7 9a5 5 0 0 1 10 0v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z"/><path d="M10 4.2V3h4v1.2"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M4 11h16"/><path d="M7 20v-4M17 20v-4"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 3v7a2 2 0 0 0 4 0V3"/><path d="M8 3v18"/><path d="M17 3c-2 1.5-3 4-3 6.5 0 1.8 1 2.5 3 2.5v9"/></svg><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 19V6"/><path d="M3 15h18v4"/><path d="M21 15v-2.5A2.5 2.5 0 0 0 18.5 10H11v5"/></svg>school runs, dinner, bedtime (typical)</span>
       <span class="bkey"><i></i>best time for everyone</span>
     </div>
   <span id="visits"></span>
@@ -181,6 +181,6 @@
           async src="//gc.zgo.at/count.js"></script>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script type="module" src="./src/main.js?v=62d77d7c41"></script>
+<script type="module" src="./src/main.js?v=a8424ddbb0"></script>
 </body>
 </html>
