@@ -1,31 +1,31 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=c289e1245d";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=c289e1245d";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=c289e1245d";
-import { API_BASE, SEED_URL } from "./config.js?v=c289e1245d";
-import { fetchHeadlines, ago } from "./news.js?v=c289e1245d";
-import { greetingsText, greetingsFor } from "./greetings.js?v=c289e1245d";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=c289e1245d";
-import { parseAsk, splitList } from "./ask.js?v=c289e1245d";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=c289e1245d";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=c289e1245d";
-import { loadLinks, holidayLinks } from "./links.js?v=c289e1245d";
-import { buildIcs } from "./ics.js?v=c289e1245d";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=c289e1245d";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, KIND_WORDS } from "./profiles.js?v=c289e1245d";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=c289e1245d";
-import { saveLast, readLast } from "./last.js?v=c289e1245d";
-import { sheetFor } from "./zonesheet.js?v=c289e1245d";
-import { createMap } from "./map.js?v=c289e1245d";
-import { pinPoint, nearestPlace } from "./geo.js?v=c289e1245d";
-import { sunTimes } from "./sun.js?v=c289e1245d";
-import { icon, moodOf } from "./icons.js?v=c289e1245d";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=c289e1245d";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=c289e1245d";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=3796d8f3d4";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=3796d8f3d4";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=3796d8f3d4";
+import { API_BASE, SEED_URL } from "./config.js?v=3796d8f3d4";
+import { fetchHeadlines, ago } from "./news.js?v=3796d8f3d4";
+import { greetingsText, greetingsFor } from "./greetings.js?v=3796d8f3d4";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=3796d8f3d4";
+import { parseAsk, splitList } from "./ask.js?v=3796d8f3d4";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=3796d8f3d4";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=3796d8f3d4";
+import { loadLinks, holidayLinks } from "./links.js?v=3796d8f3d4";
+import { buildIcs } from "./ics.js?v=3796d8f3d4";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=3796d8f3d4";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, KIND_WORDS } from "./profiles.js?v=3796d8f3d4";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=3796d8f3d4";
+import { saveLast, readLast } from "./last.js?v=3796d8f3d4";
+import { sheetFor } from "./zonesheet.js?v=3796d8f3d4";
+import { createMap } from "./map.js?v=3796d8f3d4";
+import { pinPoint, nearestPlace } from "./geo.js?v=3796d8f3d4";
+import { sunTimes } from "./sun.js?v=3796d8f3d4";
+import { icon, moodOf } from "./icons.js?v=3796d8f3d4";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=3796d8f3d4";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=3796d8f3d4";
 
 const $ = id => document.getElementById(id);
-const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13;
-/* The timeline is a day (48 half hours) wide, and can be widened a day at a time, up to two weeks: scroll to its right end or press the arrow there. */
-let SLOTS = DAY_SLOTS, manualExtra = 0;
+const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
+/* The timeline opens three days wide (48 half hours a day), and can be widened a day at a time, up to two weeks: scroll to its right end or press the arrow there. */
+let SLOTS = DAY_SLOTS * (1 + DEFAULT_EXTRA), manualExtra = DEFAULT_EXTRA;
 const spanFor = () => { SLOTS = DAY_SLOTS * (1 + manualExtra); };
 /* How a place's time zone is named on the map and the timeline: its own name (AEST), or its offset from GMT or UTC (GMT+10). */
 let sunLock = true;                                     // the map's night follows the timeline; unlocked it stays at the real time now
@@ -286,8 +286,9 @@ function renderBoard() {
     : SM.relaxed ? "No hour is fully reasonable for everyone, so these are the least bad: someone is up very early or late."
     : `Kind leaves out hours that are off bounds: ${closed}.`;
   if (SM.pos[slotIndex()] < 0) {                                // the meeting sits on a shown half hour: the next one. If none is left, it stays and the frame is not drawn.
-    const cur = slotIndex(), next = SM.list.find(sl => sl >= cur);
-    if (next !== undefined) { state.live = false; syncLive(); state.startMs = ds + next * STEP; }
+    const cur = slotIndex(), top = bestStarts(zones(), ds, state.durMin, 12, bestOpts()).find(b => SM.pos[b.i] >= 0), next = SM.list.find(sl => sl >= cur);
+    if (top) { state.live = false; syncLive(); state.startMs = top.startMs; }                    // the opening choice is option 1, the best start
+    else if (next !== undefined) { state.live = false; syncLive(); state.startMs = ds + next * STEP; }
   }
   const shown = i => SM.pos[i] >= 0, gapAt = i => i > 0 && shown(i) && !shown(i - 1) && SM.pos[i] > 0;
   const names = el("div", "names"), tracks = el("div", "tracks");
@@ -375,7 +376,8 @@ function renderBoard() {
 function centerMeet() {
   const sc = document.querySelector(".scroller"), m = $("meet");
   if (!sc || !m) return;
-  sc.scrollLeft = m.offsetLeft + $("board").querySelector(".names").offsetWidth - sc.clientWidth / 2 + m.offsetWidth / 2;
+  const vis = sc.clientWidth - $("board").querySelector(".names").offsetWidth;          // the names column is frozen over the left of the box: the timeline is seen only in what is left
+  sc.scrollLeft = Math.max(0, m.offsetWidth > vis - 16 ? m.offsetLeft - 8 : m.offsetLeft + m.offsetWidth / 2 - vis / 2);
 }
 
 function wireTracks(tracks, meet) {
@@ -1332,7 +1334,7 @@ $("day").addEventListener("change", () => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec($("day").value);
   if (!m || !anchor()) return;
   const mins = minuteOfDay(anchor(), state.startMs);
-  state.live = false; syncLive(); manualExtra = 0;
+  state.live = false; syncLive(); manualExtra = DEFAULT_EXTRA;
   state.startMs = zonedMidnight(anchor(), +m[1], +m[2], +m[3]) + mins * 60000;
   renderBoard();
 });
@@ -1480,7 +1482,7 @@ function syncLive() {
 }
 $("nowbtn").addEventListener("click", () => {
   if (state.live) return;
-  state.live = true; syncLive(); manualExtra = 0; chooseStart(); renderBoard();
+  state.live = true; syncLive(); manualExtra = DEFAULT_EXTRA; chooseStart(); renderBoard();
 });
 /* Scroll the timeline to its right end and it grows by a day, up to two weeks. (A render and the scrolling it causes are not the reader's doing, so they are ignored for a moment.) */
 document.querySelector(".scroller").addEventListener("scroll", e => {
