@@ -1,29 +1,29 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=225f566732";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=225f566732";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=225f566732";
-import { API_BASE, SEED_URL } from "./config.js?v=225f566732";
-import { fetchHeadlines, ago } from "./news.js?v=225f566732";
-import { greetingsText, greetingsFor } from "./greetings.js?v=225f566732";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=225f566732";
-import { parseAsk, splitList } from "./ask.js?v=225f566732";
-import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=225f566732";
-import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=225f566732";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=225f566732";
-import { loadLinks, holidayLinks } from "./links.js?v=225f566732";
-import { buildIcs } from "./ics.js?v=225f566732";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=225f566732";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=225f566732";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=225f566732";
-import { saveLast, readLast } from "./last.js?v=225f566732";
-import { sheetFor } from "./zonesheet.js?v=225f566732";
-import { createMap } from "./map.js?v=225f566732";
-import { pinPoint, nearestPlace } from "./geo.js?v=225f566732";
-import { sunTimes } from "./sun.js?v=225f566732";
-import { icon, moodOf } from "./icons.js?v=225f566732";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=225f566732";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=225f566732";
-import { flipCard } from "./flip.js?v=225f566732";
-import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=225f566732";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=329ecda34b";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=329ecda34b";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=329ecda34b";
+import { API_BASE, SEED_URL } from "./config.js?v=329ecda34b";
+import { fetchHeadlines, ago } from "./news.js?v=329ecda34b";
+import { greetingsText, greetingsFor } from "./greetings.js?v=329ecda34b";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=329ecda34b";
+import { parseAsk, splitList } from "./ask.js?v=329ecda34b";
+import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=329ecda34b";
+import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=329ecda34b";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=329ecda34b";
+import { loadLinks, holidayLinks } from "./links.js?v=329ecda34b";
+import { buildIcs } from "./ics.js?v=329ecda34b";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=329ecda34b";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=329ecda34b";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=329ecda34b";
+import { saveLast, readLast } from "./last.js?v=329ecda34b";
+import { sheetFor } from "./zonesheet.js?v=329ecda34b";
+import { createMap } from "./map.js?v=329ecda34b";
+import { pinPoint, nearestPlace } from "./geo.js?v=329ecda34b";
+import { sunTimes } from "./sun.js?v=329ecda34b";
+import { icon, moodOf } from "./icons.js?v=329ecda34b";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=329ecda34b";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=329ecda34b";
+import { flipCard } from "./flip.js?v=329ecda34b";
+import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=329ecda34b";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
@@ -1243,7 +1243,8 @@ function fillClockWeek(r) {
   const cells = dayStrip({ from: { y: t.y, mo: t.mo, d: t.d }, days: 7, weekend: (y, mo, d) => onWeekend(wk, y, mo, d), holiday: (y, mo, d) => holidayOn(doc, y, mo, d, rg) });
   r.week.replaceChildren(...cells.map((x, i) => { const f = el("div", "fd"), n = el("i", "cc " + x.kind + (i === 0 ? " today" : ""), String(x.d)); n.title = calCellTitle(x, p); f.append(el("small", "", i === 0 ? "Today" : WD3[x.dow]), n); return f; }));
   const hs = cells.filter(x => x.kind === "holiday" || x.kind === "some");
-  r.wnote.textContent = hs.length ? hs.map(x => `${WD3[x.dow]} ${x.d} ${x.name}${x.kind === "some" ? " (some regions)" : ""}`).join(" \u00b7 ") : doc ? "No public holidays in the next 7 days." : "Public holidays for this country are not listed yet.";
+  r.wnote.textContent = hs.length ? hs.map(x => `${WD3[x.dow]} ${x.d} ${x.name}${x.kind === "some" ? " (some regions)" : ""}`).join(" \u00b7 ") : doc ? "" : "No holiday list for this country yet.";
+  r.wnote.hidden = !r.wnote.textContent;   // no holidays in the week: the strip says it, and the row is saved
 }
 /* the burger menu: the help lives here instead of on the page */
 {

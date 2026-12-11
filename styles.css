@@ -1056,3 +1056,16 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .callegend .calnote{flex-basis:auto;white-space:normal}
 .callegend:has(.calnote){flex-wrap:wrap}
 @media (max-width:420px){.callegend{font-size:11px;gap:4px 9px}.callegend .cc{width:10px;height:10px}}
+
+/* flip clocks, compact: the clock on the left, the day and the next seven days beside it, so four to six places fit on a phone */
+.clocks{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
+.fclock{padding:9px 11px 8px;gap:3px 10px;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"head head" "cards sub" "cards week" "note note";align-items:center}
+.fclock .fhead{grid-area:head;font-size:14px}
+.fclock .fcards{grid-area:cards;--fs:30px;gap:5px;justify-content:flex-start}
+.fclock .fsub{grid-area:sub;gap:0 8px}
+.fclock .fweek{grid-area:week;gap:3px;margin-top:0}
+.fclock .fwnote{grid-area:note;font-size:11px;line-height:1.3}
+.fclock .fsub .fwd{font-size:18px}.fclock .fsub .fdate{font-size:12px}
+.fclock .fd{gap:1px}.fclock .fd small{font-size:9px}
+.fclock .fd .cc{height:22px;font-size:12px;border-radius:5px}
+@media (max-width:335px){.fclock{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "cards" "sub" "week" "note"}.fclock .fcards{justify-content:center}}
