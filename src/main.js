@@ -1,24 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=ff0de69703";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=ff0de69703";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=ff0de69703";
-import { API_BASE, SEED_URL } from "./config.js?v=ff0de69703";
-import { fetchHeadlines, ago } from "./news.js?v=ff0de69703";
-import { greetingsText, greetingsFor } from "./greetings.js?v=ff0de69703";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=ff0de69703";
-import { parseAsk, splitList } from "./ask.js?v=ff0de69703";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=ff0de69703";
-import { buildIcs } from "./ics.js?v=ff0de69703";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=ff0de69703";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt } from "./profiles.js?v=ff0de69703";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=ff0de69703";
-import { saveLast, readLast } from "./last.js?v=ff0de69703";
-import { sheetFor } from "./zonesheet.js?v=ff0de69703";
-import { createMap } from "./map.js?v=ff0de69703";
-import { pinPoint, nearestPlace } from "./geo.js?v=ff0de69703";
-import { sunTimes } from "./sun.js?v=ff0de69703";
-import { icon, moodOf } from "./icons.js?v=ff0de69703";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=ff0de69703";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=ff0de69703";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=6c6660b0f3";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=6c6660b0f3";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=6c6660b0f3";
+import { API_BASE, SEED_URL } from "./config.js?v=6c6660b0f3";
+import { fetchHeadlines, ago } from "./news.js?v=6c6660b0f3";
+import { greetingsText, greetingsFor } from "./greetings.js?v=6c6660b0f3";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=6c6660b0f3";
+import { parseAsk, splitList } from "./ask.js?v=6c6660b0f3";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=6c6660b0f3";
+import { buildIcs } from "./ics.js?v=6c6660b0f3";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=6c6660b0f3";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt } from "./profiles.js?v=6c6660b0f3";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=6c6660b0f3";
+import { saveLast, readLast } from "./last.js?v=6c6660b0f3";
+import { sheetFor } from "./zonesheet.js?v=6c6660b0f3";
+import { createMap } from "./map.js?v=6c6660b0f3";
+import { pinPoint, nearestPlace } from "./geo.js?v=6c6660b0f3";
+import { sunTimes } from "./sun.js?v=6c6660b0f3";
+import { icon, moodOf } from "./icons.js?v=6c6660b0f3";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=6c6660b0f3";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=6c6660b0f3";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -176,7 +176,7 @@ function renderBoard() {
   }
   const shown = i => SM.pos[i] >= 0, gapAt = i => i > 0 && shown(i) && !shown(i - 1) && SM.pos[i] > 0;
   const names = el("div", "names"), tracks = el("div", "tracks");
-  const rh = "60px";
+  const rh = MAPPHONE.matches ? "68px" : "60px";            // a phone has room for a taller row, so the name, time and date lines never touch the edges
   names.style.setProperty("--rh", rh); tracks.style.setProperty("--rh", rh);
 
   const axis = el("div", "axis");
@@ -198,10 +198,11 @@ function renderBoard() {
 
   state.places.forEach((p, idx) => {
     const who = el("div", "who"), nm = el("div", "nm", p.name);
-    if (p.country) nm.append(el("small", "", p.country));
-    if (p.you) nm.append(el("small", "", "· your clock"));
-    else if (idx === 0 && state.me) nm.append(el("small", "me", "· me"));
-    nm.tabIndex = 0; nm.setAttribute("role", "button"); nm.setAttribute("aria-label", `${p.name}: show the time in other zones`);
+    const code = p.country || p.wording || "";                       // every place shows its country code, however it was added
+    if (code) nm.append(el("small", "", code));
+    const mine = p.you || (idx === 0 && state.me);                   // your own clock is the same row as any other, just coloured
+    if (mine) { nm.classList.add("mine"); nm.title = p.you ? "Your clock" : "Me"; }
+    nm.tabIndex = 0; nm.setAttribute("role", "button"); nm.setAttribute("aria-label", `${p.name}${mine ? (p.you ? " (your clock)" : " (me)") : ""}: show the time in other zones`);
     nm.addEventListener("click", e => { e.stopPropagation(); openSheet(idx); });
     nm.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSheet(idx); } });
     who.append(nm, el("div", "lt")); who.dataset.i = idx;
@@ -736,8 +737,11 @@ function renderMeet() {
     if (document.activeElement !== inp) inp.value = clock(p.timeZone, startMs);
     const rel = idx ? relation(p.timeZone, tz0, state.places[0].name, startMs).text : "your reference clock";
     const ltx = lt.querySelector(".ltx"), rsh = idx ? dayShift(p.timeZone, tz0, startMs) : 0;
-    ltx.textContent = zlabel(p.timeZone, cc(p), startMs); ltx.append(el("span", "dt", " · " + fmtDay(p.timeZone, startMs)));   // on a phone the date gives way to the +1/−1 day chip
-    if (rsh) ltx.append(" ", dayChip(rsh, true));
+    ltx.textContent = zlabel(p.timeZone, cc(p), startMs);
+    if (rsh) {     // every place shows "zone · weekday date"; when that is another day than the first place, the date itself is the chip
+      const c = dayChip(rsh, true); c.textContent = fmtDay(p.timeZone, startMs); c.title = `${rsh > 0 ? "Already the next day" : "Still the day before"} there, counting from your first place (${rsh > 0 ? "+" : "−"}${Math.abs(rsh)} day)`;
+      ltx.append(" · ", c);
+    } else ltx.append(el("span", "dt", " · " + fmtDay(p.timeZone, startMs)));
     lt.title = `${p.name}: ${rel}`;
     const nm = w.querySelector(".nm"); let tag = nm.querySelector(".hol");
     const wx = weatherFor(p, startMs); let wxe = lt.querySelector(".wx");

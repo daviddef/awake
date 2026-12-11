@@ -858,3 +858,7 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 }
 /* touch: a larger grab area around the blue frame, since it is now the handle for moving the meeting */
 @media (pointer:coarse){.meet::before{content:"";position:absolute;inset:-8px -14px}}
+/* the names column: every place has the same lines; your own clock is simply coloured */
+.who .nm.mine,.who .nm.mine b{color:#1e90ff}
+.who .nm.mine small{color:color-mix(in srgb,#1e90ff 60%,var(--muted))}
+@media (max-width:640px){.who .lt .ltx{white-space:nowrap}}
