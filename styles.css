@@ -990,3 +990,10 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .fcard::after{content:"";position:absolute;left:0;right:0;top:50%;height:calc(var(--fs) * .035);margin-top:calc(var(--fs) * -.0175);background:#000;box-shadow:0 1px 0 rgba(255,255,255,.07);z-index:4}
 .fcard .fam{position:absolute;left:calc(var(--fs) * .1);top:calc(var(--fs) * .06);font:700 calc(var(--fs) * .2)/1 "Helvetica Neue",Arial,sans-serif;font-style:normal;z-index:5;color:#f3f2ee}
 @media (prefers-reduced-motion:reduce){.fcard.go .top,.fcard.go .bot{animation:none}}
+
+/* the travel-advice mark on a place's name, and the line in the sheet */
+.adv{display:inline-flex;align-items:center;margin-left:4px;vertical-align:-2px}
+.adv .ic{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.adv.a3{color:#f0a53a}.adv.a4{color:#ff6b6b}
+.hadv .adv-lv{padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;color:#10151c!important}
+.hadv .adv-lv.a1{background:#8fdca0}.hadv .adv-lv.a2{background:#ecca66}.hadv .adv-lv.a3{background:#f3ad4a}.hadv .adv-lv.a4{background:#ff7a7a}

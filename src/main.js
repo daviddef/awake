@@ -1,27 +1,28 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=d5c72783c6";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=d5c72783c6";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=d5c72783c6";
-import { API_BASE, SEED_URL } from "./config.js?v=d5c72783c6";
-import { fetchHeadlines, ago } from "./news.js?v=d5c72783c6";
-import { greetingsText, greetingsFor } from "./greetings.js?v=d5c72783c6";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=d5c72783c6";
-import { parseAsk, splitList } from "./ask.js?v=d5c72783c6";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=d5c72783c6";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=d5c72783c6";
-import { loadLinks, holidayLinks } from "./links.js?v=d5c72783c6";
-import { buildIcs } from "./ics.js?v=d5c72783c6";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=d5c72783c6";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, KIND_WORDS } from "./profiles.js?v=d5c72783c6";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=d5c72783c6";
-import { saveLast, readLast } from "./last.js?v=d5c72783c6";
-import { sheetFor } from "./zonesheet.js?v=d5c72783c6";
-import { createMap } from "./map.js?v=d5c72783c6";
-import { pinPoint, nearestPlace } from "./geo.js?v=d5c72783c6";
-import { sunTimes } from "./sun.js?v=d5c72783c6";
-import { icon, moodOf } from "./icons.js?v=d5c72783c6";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=d5c72783c6";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=d5c72783c6";
-import { flipCard } from "./flip.js?v=d5c72783c6";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=dcd789693a";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=dcd789693a";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=dcd789693a";
+import { API_BASE, SEED_URL } from "./config.js?v=dcd789693a";
+import { fetchHeadlines, ago } from "./news.js?v=dcd789693a";
+import { greetingsText, greetingsFor } from "./greetings.js?v=dcd789693a";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=dcd789693a";
+import { parseAsk, splitList } from "./ask.js?v=dcd789693a";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=dcd789693a";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=dcd789693a";
+import { loadLinks, holidayLinks } from "./links.js?v=dcd789693a";
+import { buildIcs } from "./ics.js?v=dcd789693a";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=dcd789693a";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, KIND_WORDS } from "./profiles.js?v=dcd789693a";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=dcd789693a";
+import { saveLast, readLast } from "./last.js?v=dcd789693a";
+import { sheetFor } from "./zonesheet.js?v=dcd789693a";
+import { createMap } from "./map.js?v=dcd789693a";
+import { pinPoint, nearestPlace } from "./geo.js?v=dcd789693a";
+import { sunTimes } from "./sun.js?v=dcd789693a";
+import { icon, moodOf } from "./icons.js?v=dcd789693a";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=dcd789693a";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=dcd789693a";
+import { flipCard } from "./flip.js?v=dcd789693a";
+import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=dcd789693a";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
@@ -130,6 +131,17 @@ function miniFlag(p) {
   const u = flagUrls.get(ccOf(p));
   if (!u) return null;
   const im = el("img", "mflag"); im.src = u; im.alt = ""; im.decoding = "async"; im.draggable = false; im.title = countryName(ccOf(p)); return im;
+}
+/** A small warning mark for a place whose country has the Australian Government's "Reconsider your need to travel" (3) or "Do not travel" (4) as its overall advice. */
+function advMark(p) {
+  const a = advisoryFor(ccOf(p)); if (!a || a.level < 3) return null;
+  const b = el("span", "adv a" + a.level); b.append(icon("alert")); b.title = `Smartraveller (Australian Government), overall: ${a.words}. Tap the name for the advice.`;
+  return b;
+}
+let advLoaded = false;
+function ensureAdvisories() {
+  if (advLoaded) return; advLoaded = true;
+  loadAdvisories().then(d => { if (d && state.places.some(p => { const a = advisoryFor(ccOf(p)); return a && a.level >= 3; }) && state.startMs != null) renderBoard(); });
 }
 function ensureFlags() {
   let pending = 0;
@@ -322,6 +334,7 @@ function renderBoard() {
     const who = el("div", "who"), nm = el("div", "nm", p.name);
     const code = p.country || p.wording || "";                       // every place shows its country code, however it was added
     if (code) nm.append(el("small", "", code));
+    { const am = advMark(p); if (am) nm.append(am); }
     const mine = p.you || (idx === 0 && state.me);                   // your own clock is the same row as any other, just coloured
     if (mine) { nm.classList.add("mine"); nm.title = p.you ? "Your clock" : "Me"; }
     nm.tabIndex = 0; nm.setAttribute("role", "button"); nm.setAttribute("aria-label", `${p.name}${mine ? (p.you ? " (your clock)" : " (me)") : ""}: show the time in other zones`);
@@ -435,7 +448,7 @@ function renderVBoard() {
   const head = el("div", "vhead"); const evh = el("div", "vh vevery"); evh.append(el("span", "vfull", "Everyone"), el("span", "vshort", "All")); evh.title = "Everyone together: the colour is the hardest hour anyone has"; head.append(el("div", "vh vgut", ""), evh);
   state.places.forEach((p, idx) => {
     const h = el("div", "vh vp"); h.dataset.i = String(idx);
-    const nm = el("button", "vn"); nm.type = "button"; nm.append(el("b", "", p.name)); if (p.country) nm.append(el("small", "", p.country)); if (idx === 0 && state.me) nm.append(el("small", "me", "me"));
+    const nm = el("button", "vn"); nm.type = "button"; nm.append(el("b", "", p.name)); if (p.country) nm.append(el("small", "", p.country)); { const am = advMark(p); if (am) nm.append(am); } if (idx === 0 && state.me) nm.append(el("small", "me", "me"));
     nm.setAttribute("aria-label", `${p.name}: show the time in other zones`); nm.addEventListener("click", () => openSheet(idx));
     const rm = el("button", "vrm", "\u00d7"); rm.type = "button"; rm.setAttribute("aria-label", "Remove " + p.name); rm.addEventListener("click", () => removePlace(idx));
     h.append(nm, rm, el("div", "vtm"), el("div", "vdt"), el("div", "vwx")); head.append(h);
@@ -796,6 +809,16 @@ function openSheet(i) {
         ls.forEach((l, k) => { if (k) n.append(document.createTextNode(" · ")); const a = el("a", "", l.label); a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = `${l.label} opens in a new tab`; n.append(a); });
         hero.append(n);
       } }
+    // the Australian Government's travel advice for this country (Smartraveller), as a level, how new it is and a link
+    { const a = advisoryFor(ccOf(p));
+      if (a) {
+        const n = el("p", "hnote hadv"), lv = el("b", "adv-lv a" + a.level, a.words), ds = daysSince(a.changed), dt = a.changed && new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(Date.parse(a.changed + "T12:00:00Z"));
+        n.append(el("b", "", "Travel advice, Australian Government: "), lv, document.createTextNode(" (overall)"));
+        if (a.top > a.level) n.append(document.createTextNode(`; ${a.topWords.toLowerCase()} applies to some areas`));
+        if (dt) n.append(document.createTextNode(` \u00b7 updated ${dt}${ds !== null && ds <= 14 ? " (recent)" : ""}`));
+        n.append(document.createTextNode(" \u00b7 ")); const l = el("a", "", "Smartraveller"); l.href = a.url; l.target = "_blank"; l.rel = "noopener noreferrer"; l.title = "Smartraveller opens in a new tab"; n.append(l);
+        hero.append(n);
+      } }
     // school holidays: the break going on at the meeting time, else the next one (about 30 countries are listed; any other is "not listed", never "no break")
     const sdoc = schoolDocs.get(code), here = schoolFor(i, startMs), dayS = ds => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(Date.parse(ds + "T12:00:00Z"));
     if (here) { const n = el("p", "hnote"); n.append(el("b", "", SCHOOL_WORDS[here.level] + ": "), document.createTextNode(`${here.name}, until ${dayS(here.to)}`)); hero.append(n); }
@@ -891,7 +914,7 @@ function renderShorten() {
   box.replaceChildren(msg, btn); box.hidden = false;
 }
 function renderMeet() {
-  ensureHolidays(); ensureFlags(); ensureNews(); ensureWeather(); renderNewsAll();
+  ensureHolidays(); ensureFlags(); ensureAdvisories(); ensureNews(); ensureWeather(); renderNewsAll();
   syncMap(); queueSaveLast(); renderShorten();
   if (!state.places.length) { $("when").replaceChildren(); $("best").replaceChildren(); return; }
   const ds = dayStart(), i = slotIndex(), tz0 = anchor(), startMs = state.startMs, endMs = startMs + state.durMin * 60000;
