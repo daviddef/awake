@@ -84,10 +84,10 @@ export function windowScore(zones, startMs, durMin, bands = WORK_BANDS) {
 /** The best start times in the 24 hours from `dayStartMs`, on a half-hour grid.
  *  Ranked by the worst hour anyone faces, then by how many people are inside working hours; starts less than an hour apart are
  *  collapsed to the better one. `comfortable` is false when no start keeps everyone out of the night. */
-export function bestStarts(zones, dayStartMs, durMin, limit = 4, { bands = WORK_BANDS, conflicts = () => 0, notBefore = -Infinity } = {}) {
+export function bestStarts(zones, dayStartMs, durMin, limit = 4, { bands = WORK_BANDS, conflicts = () => 0, notBefore = -Infinity, slots = 48 } = {}) {
   if (!zones.length) return [];
   const all = [];
-  for (let i = 0; i < 48; i++) {
+  for (let i = 0; i < slots; i++) {                           // 48 half hours is a day; a board widened to more days passes more
     const startMs = dayStartMs + i * 30 * 60000;
     if (startMs < notBefore) continue;                         // a start that has already gone by is not a "best time"
     all.push({ i, startMs, ...windowScore(zones, startMs, durMin, bands), clashes: conflicts(startMs) });

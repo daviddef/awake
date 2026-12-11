@@ -917,3 +917,43 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 /* links out to other holiday calendars in the place sheet */
 .hlinks a{color:var(--accent,#5aa7ff);text-decoration:underline;text-underline-offset:2px}
 .hlinks a:hover,.hlinks a:focus-visible{text-decoration-thickness:2px}
+
+/* mini flags: the Atlas's flag, small and level with the time */
+.mflag{width:21px;height:14px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px rgba(128,128,128,.45);flex:none;display:block}
+.who .lt{grid-template-columns:auto auto 1fr;grid-template-areas:"flag time wx" "zone zone zone"}
+.who .lt .mflag{grid-area:flag;margin-right:7px}
+.who .lt .lti{margin-left:-3px}
+.vp .vtm{display:flex;align-items:center;justify-content:center;gap:6px}
+.vp .vtm .mflag{width:19px;height:13px}
+@media (max-width:560px){.who .lt .mflag{width:19px;height:13px;margin-right:5px}.vp .vtm .mflag{width:17px;height:11px}}
+/* flag, then the time taking whatever room is left, then the weather: the time is never pushed under the remove button */
+.who .lt{grid-template-columns:auto minmax(0,1fr) auto}
+.who .lt .lti{width:100%;max-width:100%;min-width:0}
+.who .lt .wx{justify-self:end}
+@media (max-width:560px){
+  .names{flex-basis:146px}
+  .who .lt{grid-template-columns:auto minmax(3.3em,1fr) auto;column-gap:0}
+  .who .lt .mflag{width:18px;height:12px;margin-right:5px}
+  .who .lt .lti{padding:0 1px}
+  .who .lt .wx{margin-left:2px;font-size:12px;gap:2px}
+}
+@media (max-width:560px){
+  .who .lt .lti{font-size:14.5px}
+  .who .lt .wx b{font:600 12px var(--sans)}
+  .who .lt .wx .ic{width:14px;height:14px}
+}
+
+/* a board of more than a day: day labels on the axis, a line where each new day starts, and the "next day" end caps */
+.board{min-width:max(760px,calc(200px + var(--cells,0) * 11px))}
+@media (max-width:560px){.board{min-width:max(690px,calc(160px + var(--cells,0) * 11px))}}
+.axis span.dayl{color:var(--accent);font-weight:700}
+.tracks>.daysep{position:absolute;top:-6px;bottom:0;width:2px;margin-left:-1px;background:var(--accent);opacity:.5;pointer-events:none;z-index:2;border-radius:1px}
+.moredays{flex:0 0 30px;margin:0 0 0 6px;padding:0;border:1px dashed var(--line2,var(--line));border-radius:12px;background:transparent;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:600 12px var(--sans)}
+.moredays b{font-size:22px;line-height:1}
+.moredays span{writing-mode:vertical-rl;letter-spacing:.04em}
+.moredays:hover,.moredays:focus-visible{color:var(--ink);border-color:var(--accent);outline:none}
+.vmoredays{display:block;width:100%;margin-top:10px;padding:11px;border:1px dashed var(--line2,var(--line));border-radius:12px;background:transparent;color:var(--muted);font:600 13px var(--sans);cursor:pointer}
+.vmoredays:hover,.vmoredays:focus-visible{color:var(--ink);border-color:var(--accent);outline:none}
+.vgut .vc.newday{flex-direction:column;align-items:flex-start;justify-content:center;border-top:2px solid var(--accent)}
+.vgut .vc .vdayl{font-style:normal;font-weight:700;color:var(--accent)}
+.axis span.dayl{overflow:visible;white-space:nowrap;width:auto!important;z-index:1}
