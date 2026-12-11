@@ -862,3 +862,5 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .who .nm.mine,.who .nm.mine b{color:#1e90ff}
 .who .nm.mine small{color:color-mix(in srgb,#1e90ff 60%,var(--muted))}
 @media (max-width:640px){.who .lt .ltx{white-space:nowrap}}
+/* the frozen name column stays above everything that scrolls beneath it (the picks, the frame, its label, the axis) */
+.names{z-index:20;box-shadow:6px 0 10px -6px rgba(0,0,0,.45)}
