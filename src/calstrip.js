@@ -68,3 +68,15 @@ export function weekendWords(days) {
   if (d[0] === 1 && d[d.length - 1] === 7 && d.length === 2) return `${DOW3[7]}–${DOW3[1]}`;   // Sunday and Monday
   return d.map(x => DOW3[x]).join(", ");
 }
+
+/** The strip cut into runs, a new run at each week start and each first of a month: [{ i (first cell), n (cells), d, mo, y, month (starts a month), first }].
+ *  `weekStart` is a JS weekday (0 Sunday to 6) from `dow`. The board draws a gap between runs and labels each with its date. */
+export function weekGroups(cells, weekStart = 1) {
+  const out = [];
+  cells.forEach((c, i) => {
+    const month = c.d === 1;
+    if (i === 0 || c.dow === weekStart || month) out.push({ i, n: 1, d: c.d, mo: c.mo, y: c.y, month, first: i === 0 });
+    else out[out.length - 1].n++;
+  });
+  return out;
+}

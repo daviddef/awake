@@ -5,7 +5,7 @@
  * (regions.js: the region of its nearest city) gets exactly its own as a whole-country day; one whose region is not known keeps the level, and
  * only "n" counts as a day off in the planning, the others are shown and worded as regional. Years
  * covered are 2026 to 2028; a date outside them says "not listed", never "no holiday". School terms and breaks are not held. */
-import { partsAt } from "./zones.js?v=f0d4875600";
+import { partsAt } from "./zones.js?v=bb47de9d58";
 
 const docs = new Map();                              // country code -> Promise<doc|null>, one fetch per country per session
 

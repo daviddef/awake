@@ -1,29 +1,29 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=f0d4875600";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=f0d4875600";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=f0d4875600";
-import { API_BASE, SEED_URL } from "./config.js?v=f0d4875600";
-import { fetchHeadlines, ago } from "./news.js?v=f0d4875600";
-import { greetingsText, greetingsFor } from "./greetings.js?v=f0d4875600";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=f0d4875600";
-import { parseAsk, splitList } from "./ask.js?v=f0d4875600";
-import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=f0d4875600";
-import { dayStrip, everyoneStrip, holidayList, weekendWords } from "./calstrip.js?v=f0d4875600";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=f0d4875600";
-import { loadLinks, holidayLinks } from "./links.js?v=f0d4875600";
-import { buildIcs } from "./ics.js?v=f0d4875600";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=f0d4875600";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=f0d4875600";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=f0d4875600";
-import { saveLast, readLast } from "./last.js?v=f0d4875600";
-import { sheetFor } from "./zonesheet.js?v=f0d4875600";
-import { createMap } from "./map.js?v=f0d4875600";
-import { pinPoint, nearestPlace } from "./geo.js?v=f0d4875600";
-import { sunTimes } from "./sun.js?v=f0d4875600";
-import { icon, moodOf } from "./icons.js?v=f0d4875600";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=f0d4875600";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=f0d4875600";
-import { flipCard } from "./flip.js?v=f0d4875600";
-import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=f0d4875600";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=bb47de9d58";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=bb47de9d58";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=bb47de9d58";
+import { API_BASE, SEED_URL } from "./config.js?v=bb47de9d58";
+import { fetchHeadlines, ago } from "./news.js?v=bb47de9d58";
+import { greetingsText, greetingsFor } from "./greetings.js?v=bb47de9d58";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=bb47de9d58";
+import { parseAsk, splitList } from "./ask.js?v=bb47de9d58";
+import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=bb47de9d58";
+import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=bb47de9d58";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=bb47de9d58";
+import { loadLinks, holidayLinks } from "./links.js?v=bb47de9d58";
+import { buildIcs } from "./ics.js?v=bb47de9d58";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=bb47de9d58";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=bb47de9d58";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=bb47de9d58";
+import { saveLast, readLast } from "./last.js?v=bb47de9d58";
+import { sheetFor } from "./zonesheet.js?v=bb47de9d58";
+import { createMap } from "./map.js?v=bb47de9d58";
+import { pinPoint, nearestPlace } from "./geo.js?v=bb47de9d58";
+import { sunTimes } from "./sun.js?v=bb47de9d58";
+import { icon, moodOf } from "./icons.js?v=bb47de9d58";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=bb47de9d58";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=bb47de9d58";
+import { flipCard } from "./flip.js?v=bb47de9d58";
+import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=bb47de9d58";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
@@ -142,7 +142,7 @@ function advMark(p) {
 let advLoaded = false;
 function ensureAdvisories() {
   if (advLoaded) return; advLoaded = true;
-  loadAdvisories().then(d => { if (d && state.places.some(p => { const a = advisoryFor(ccOf(p)); return a && a.level >= 3; }) && state.startMs != null) renderBoard(); });
+  loadAdvisories().then(d => { if (d && $("clocksdlg").open) openClocks(); if (d && state.places.some(p => { const a = advisoryFor(ccOf(p)); return a && a.level >= 3; }) && state.startMs != null) renderBoard(); });
 }
 function ensureFlags() {
   let pending = 0;
@@ -173,7 +173,7 @@ const holWords = h => (h.where ? `Public holiday in ${h.where}` : LEVEL_WORDS[h.
 function ensureHolidays() {
   ensureSchool();
   let pending = 0;
-  const done = () => { if (--pending === 0) { if (filterMode === "kind") renderBoard(); else renderMeet(); if ($("caldlg").open) renderCalendar(); } };
+  const done = () => { if (--pending === 0) { if (filterMode === "kind") renderBoard(); else renderMeet(); if ($("caldlg").open) renderCalendar(); if ($("clocksdlg").open) clocksRows.forEach(fillClockWeek); } };
   for (const p of state.places) {
     const c = ccOf(p);
     if (/^[A-Z]{2}$/.test(c) && !holDocs.has(c)) {
@@ -803,8 +803,6 @@ function openSheet(i) {
       hero.append(el("p", "hnote hreg", `Holidays shown for ${rg.name}${how}${rg.border ? `; close to the border with ${rg.border}, whose holidays can differ` : ""}.`));
     }
     else if (doc && rg && isElsewhere(rg)) hero.append(el("p", "hnote hreg", "Only some regions of this country have holidays of their own; this one does not."));
-    { const row = calRow(p), n = el("div", "hnote hcal"); n.append(el("b", "", "Next 30 days: "), row.strip, row.legend);
-      const all = el("button", "ghost smallbtn calall", "All places"); all.type = "button"; all.addEventListener("click", () => { $("sheet").close(); openCalendar(); }); n.append(all); hero.append(n); }
     // other sites' holiday calendars for this country, as plain links (nothing is sent to them)
     { const ls = holidayLinks(ccOf(p), partsAt(tz, startMs).y);
       if (ls.length) {
@@ -854,6 +852,8 @@ function openSheet(i) {
   const key = el("p", "fine rkey");
   for (const t of [0, 1, 2, 3]) { const sw = el("span", "rki"), c = el("i", "rkd t" + t); sw.append(c, document.createTextNode(TIER_WORDS[t])); key.append(sw); }
   all.hidden = key.hidden = !sh.others.length; body.append(all, key);
+  { const card = el("section", "calcard"), hd = el("div", "calcardhd"), more = el("button", "ghost calall", "Holiday list"); more.type = "button"; more.addEventListener("click", () => { $("sheet").close(); openCalendar(); });
+    const m = calModel(); hd.append(el("h3", "", "Next 30 days"), more); card.append(hd, el("p", "calrange", `${dayFmt(m.every[0])} to ${dayFmt(m.every[m.every.length - 1])}`), calGrid(m, p), calLegend(m)); card.append(calDetail(m, card)); body.insertBefore(card, all); }
 
   // In the news: one or two headlines for this place, filled in when they arrive. No headlines, no section.
   const news = el("section", "news"); news.hidden = true; body.insertBefore(news, all);
@@ -1087,68 +1087,87 @@ $("savebtn").addEventListener("click", () => { const d = $("groupsdlg"); if (d.s
 $("groups-close").addEventListener("click", () => $("groupsdlg").close());
 $("groupsdlg").addEventListener("click", e => { if (e.target === $("groupsdlg")) $("groupsdlg").close(); });
 /* The holiday calendar: the next 30 days for every place, each day a working day (green), a weekend day (red) or a public holiday (dark), and a first
- * row for everyone together. Opened from the menu; one place's own strip is in its sheet. The days are the calendar days that start at the board's
- * date in the first place's zone; each place says what that date is for it. */
+ * row for everyone together. It is a card in each place's sheet and a dialog (menu), both from the same model. The days are the calendar days that start at the
+ * board's date in the first place's zone; each place says what that date is for it. A gap marks each week start (the first place's week), a bar each month. */
 const CAL_DAYS = 30, CAL_KIND_WORDS = { work: "working day", weekend: "weekend", holiday: "public holiday", some: "holiday in some regions" };
-const dayFmt = (c, long) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", ...(long ? {} : {}) }).format(Date.UTC(c.y, c.mo - 1, c.d));
-function calFrom() { return dayParts(); }
+const dayFmt = c => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(Date.UTC(c.y, c.mo - 1, c.d));
+const monthFmt = c => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "short" }).format(Date.UTC(c.y, c.mo - 1, c.d));
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** The first weekday of the week where the first place is (a JS weekday, 0 Sunday), from the browser's calendar data; Monday where it does not say. */
+function weekStartOf() {
+  const c = state.places[0] ? ccOf(state.places[0]) : "";
+  try { if (/^[A-Z]{2}$/.test(c)) { const l = new Intl.Locale("en", { region: c }), w = l.getWeekInfo ? l.getWeekInfo() : l.weekInfo; if (w && w.firstDay) return w.firstDay % 7; } } catch { /* no week data */ }
+  return 1;
+}
 function stripOf(p) {
   const c = ccOf(p), doc = holDocs.get(c), rg = regionFor(p), wk = cc(p) || c;
-  return dayStrip({ from: calFrom(), days: CAL_DAYS, weekend: (y, mo, d) => onWeekend(wk, y, mo, d), holiday: (y, mo, d) => holidayOn(doc, y, mo, d, rg) });
+  return dayStrip({ from: dayParts(), days: CAL_DAYS, weekend: (y, mo, d) => onWeekend(wk, y, mo, d), holiday: (y, mo, d) => holidayOn(doc, y, mo, d, rg) });
+}
+/** Everything the calendar draws, for the places as they are now. */
+function calModel() {
+  const places = state.places, strips = places.map(stripOf), every = everyoneStrip(strips), ws = weekStartOf(), t = partsAt(anchor(), Date.now());
+  return { places, strips, every, ws, groups: weekGroups(every, ws), todayKey: dateKey(t.y, t.mo, t.d) };
 }
 function calCellTitle(c, p) {
   const bits = [dayFmt(c), CAL_KIND_WORDS[c.kind]];
   if (c.name) bits.push(c.name + (c.where ? ` (${c.where})` : ""));
   return (p ? p.name + ": " : "") + bits.join(", ");
 }
-/** The cells of one strip as a div (`.calstrip`); `todayKey` is outlined. */
-function stripEl(cells, p, todayKey) {
+/** One strip: a run of cells for each week (and month) with a gap between. */
+function stripEl(cells, p, m) {
   const box = el("div", "calstrip");
-  for (const c of cells) {
-    const k = el("i", "cc " + c.kind + (c.key === todayKey ? " today" : "") + (c.d === 1 ? " m1" : ""));
-    k.title = c.total ? `${dayFmt(c)}: ${c.off ? c.off + " of " + c.total + " places off" : "everyone works"}` : calCellTitle(c, p);
-    k.dataset.key = c.key; if (c.total) k.dataset.off = c.off;
-    box.append(k);
+  for (const g of m.groups) {
+    const gr = el("div", "cg" + (g.month ? " mstart" : "")); gr.style.flex = `${g.n} 1 0`; gr.style.gridTemplateColumns = `repeat(${g.n}, 1fr)`;
+    for (const c of cells.slice(g.i, g.i + g.n)) {
+      const k = el("i", "cc " + c.kind + (c.key === m.todayKey ? " today" : ""));
+      k.title = c.total ? `${dayFmt(c)}: ${c.off ? c.off + " of " + c.total + " places off" : "everyone works"}` : calCellTitle(c, p);
+      k.dataset.key = c.key; gr.append(k);
+    }
+    box.append(gr);
   }
   return box;
 }
-function calLegend() {
+/** The dates over the strips: the date at each week start, the month where one begins. */
+function calHead(m) {
+  const box = el("div", "calstrip calticks");
+  for (const g of m.groups) {
+    const t = el("div", "cg ct" + (g.month ? " mstart" : "")); t.style.flex = `${g.n} 1 0`;
+    t.append(el("b", "", String(g.d))); if (g.month || (g.first && g.n >= 3)) t.append(el("small", "", monthFmt({ y: g.y, mo: g.mo, d: g.d })));
+    box.append(t);
+  }
+  return box;
+}
+/** Everyone (when there are several places) and then each place, each row with its name and strip; `current` is the place whose sheet this is. */
+function calGrid(m, current) {
+  const grid = el("div", "calgrid"), head = el("div", "calrow calhead"); head.append(el("span", "calname"), calHead(m)); grid.append(head);
+  const row = (label, cells, p) => { const r = el("div", "calrow" + (p && p === current ? " cur" : "")), nm = el("span", "calname"); if (p) { const f = miniFlag(p); if (f) nm.append(f); } nm.append(el("b", "", label)); r.append(nm, stripEl(cells, p, m)); return r; };
+  if (m.places.length > 1) grid.append(row("Everyone", m.every));
+  m.places.forEach((p, i) => grid.append(row(p.name, m.strips[i], p)));
+  return grid;
+}
+function calLegend(m) {
   const l = el("div", "callegend");
   for (const [k, t] of [["work", "working day"], ["weekend", "weekend"], ["holiday", "public holiday"], ["some", "holiday in some regions"]]) { const i = el("span", "cli"); i.append(el("i", "cc " + k), document.createTextNode(" " + t)); l.append(i); }
+  l.append(el("span", "cli calnote", `A gap starts each week (${DAY_NAMES[m.ws]}); a bar starts each month.`));
   return l;
 }
-/** One place's strip and legend, for its sheet. */
-function calRow(p) {
-  const todayP = partsAt(anchor(), Date.now()), todayKey = `${todayP.y}-${String(todayP.mo).padStart(2, "0")}-${String(todayP.d).padStart(2, "0")}`;
-  const row = { strip: stripEl(stripOf(p), p, todayKey), legend: calLegend() };
-  row.legend.classList.add("small");
-  return row;
+/** The line under the strips that says what a tapped day is, in each place. */
+function calDetail(m, root) {
+  const detail = el("p", "caldetail fine", "Tap a day for the detail.");
+  root.addEventListener("click", e => {
+    const t = e.target.closest(".cc"); if (!t || !t.dataset.key) return;
+    const key = t.dataset.key, bits = m.places.map((p, i) => { const c = m.strips[i].find(x => x.key === key); return c && c.kind !== "work" ? `${p.name}: ${c.name ? c.name + (c.where ? ` (${c.where})` : "") : CAL_KIND_WORDS[c.kind]}` : ""; }).filter(Boolean);
+    detail.textContent = `${dayFmt(m.every.find(x => x.key === key))}: ` + (bits.length ? bits.join(" \u00b7 ") : "a working day everywhere");
+  });
+  return detail;
 }
 function renderCalendar() {
   const box = $("calbody"); box.replaceChildren();
   if (!state.places.length) { box.append(el("p", "fine", "Add a place and its next 30 days appear here.")); return; }
-  const strips = state.places.map(stripOf), names = state.places.map(p => p.name), every = everyoneStrip(strips);
-  const todayP = partsAt(anchor(), Date.now()), todayKey = `${todayP.y}-${String(todayP.mo).padStart(2, "0")}-${String(todayP.d).padStart(2, "0")}`;
-  const first = every[0], last = every[every.length - 1];
-  $("cal-title").textContent = "Next 30 days";
-  box.append(el("p", "calrange", `${dayFmt(first)} to ${dayFmt(last)}`));
-  const grid = el("div", "calgrid");
-  // the dates across the top: a number for every seventh day, the month on the first of one
-  const head = el("div", "calhead"), spacer = el("span", "calname"), ticks = el("div", "calticks");
-  every.forEach((c, i) => { const t = el("span", "ct"); if (i % 7 === 0 || c.d === 1) { t.textContent = c.d; t.classList.add("on"); if (c.d === 1 || i === 0) { t.append(el("small", "", new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "short" }).format(Date.UTC(c.y, c.mo - 1, c.d)))); } } ticks.append(t); });
-  head.append(spacer, ticks); grid.append(head);
-  const rowEl = (label, cells, p) => { const r = el("div", "calrow"), nm = el("span", "calname"); if (p) { const f = miniFlag(p); if (f) nm.append(f); } nm.append(el("b", "", label)); r.append(nm, stripEl(cells, p, todayKey)); return r; };
-  if (state.places.length > 1) grid.append(rowEl("Everyone", every));
-  state.places.forEach((p, i) => grid.append(rowEl(p.name, strips[i], p)));
-  box.append(grid, calLegend());
-  const detail = el("p", "caldetail fine", "Tap a day for the detail."); box.append(detail);
-  grid.addEventListener("click", e => {
-    const t = e.target.closest(".cc"); if (!t) return;
-    const key = t.dataset.key, bits = state.places.map((p, i) => { const c = strips[i].find(x => x.key === key); return c && c.kind !== "work" ? `${p.name}: ${c.name ? c.name + (c.where ? ` (${c.where})` : "") : CAL_KIND_WORDS[c.kind]}` : ""; }).filter(Boolean);
-    const c0 = every.find(x => x.key === key); detail.textContent = `${dayFmt(c0)}: ` + (bits.length ? bits.join(" · ") : "a working day everywhere");
-  });
+  const m = calModel(), first = m.every[0], last = m.every[m.every.length - 1];
+  box.append(el("p", "calrange", `${dayFmt(first)} to ${dayFmt(last)}`), calGrid(m), calLegend(m), calDetail(m, box));
   // the holidays in the window, by date
-  const hl = holidayList(strips, names);
+  const hl = holidayList(m.strips, m.places.map(p => p.name));
   const lst = el("div", "callist"); lst.append(el("h3", "", "Public holidays"));
   if (hl.length) { const ul = el("ul"); for (const h of hl) { const li = el("li"); li.append(el("b", "", dayFmt(h)), document.createTextNode(" " + h.items.map(it => `${it.name} (${it.places.join(", ")})`).join(" \u00b7 "))); ul.append(li); } lst.append(ul); }
   else lst.append(el("p", "fine", "None in these 30 days in the places you picked."));
@@ -1173,10 +1192,12 @@ function openClocks() {
     const card = el("section", "fclock"), head = el("div", "fhead"), nm = el("b", "", p.name), sub = el("span", "fsub"), cards = el("div", "fcards");
     const f = miniFlag(p); if (f) head.append(f);
     head.append(nm); if (idx === 0 && state.me) head.append(el("small", "me", "me"));
-    const hh = flipCard(), mm = flipCard(), sep = el("span", "fsep");
-    cards.append(hh.el, sep, mm.el); card.append(head, cards, sub); box.append(card);
-    clocksRows.push({ p, idx, hh, mm, sub });
+    const am = advMark(p), av = advisoryFor(ccOf(p)); if (am) head.append(am, el("small", "fadv a" + av.level, av.level >= 4 ? "Do not travel" : "Reconsider travel"));
+    const hh = flipCard(), mm = flipCard(), sep = el("span", "fsep"), week = el("div", "fweek"), wnote = el("p", "fwnote");
+    cards.append(hh.el, sep, mm.el); card.append(head, cards, sub, week, wnote); box.append(card);
+    clocksRows.push({ p, idx, hh, mm, sub, week, wnote, dk: "" });
   });
+  ensureHolidays(); ensureAdvisories();
   syncClk12(); tickClocks();
   clearInterval(clocksTimer); clocksTimer = setInterval(tickClocks, 1000);
   const d = $("clocksdlg"); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
@@ -1188,8 +1209,19 @@ function tickClocks() {
     const h = clocks12 ? (H % 12 || 12) : H;
     r.hh.set(String(h).padStart(2, "0"), clocks12 ? (H < 12 ? "am" : "pm") : ""); r.mm.set(String(M).padStart(2, "0"));
     const sh = r.idx ? dayShift(tz, tz0, now) : 0;
-    r.sub.replaceChildren(document.createTextNode(`${zlabel(tz, cc(r.p), now)} \u00b7 ${fmtDay(tz, now)}`)); if (sh) r.sub.append(" ", dayChip(sh, true));
+    const day = fmtDay(tz, now);
+    r.sub.replaceChildren(el("b", "fwd", new Intl.DateTimeFormat("en-GB", { timeZone: tz, weekday: "long" }).format(now)), el("span", "fdate", `${new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "numeric", month: "short" }).format(now)} \u00b7 ${zlabel(tz, cc(r.p), now)}`)); if (sh) r.sub.append(dayChip(sh, true));
+    if (day !== r.dk) { r.dk = day; fillClockWeek(r); }
   }
+}
+/** The next seven days at one place, from its own today: a working day (green), a weekend day (red) or a public holiday (dark), and which holidays. */
+const WD3 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function fillClockWeek(r) {
+  const p = r.p, t = partsAt(p.timeZone, Date.now()), c = ccOf(p), doc = holDocs.get(c), rg = regionFor(p), wk = cc(p) || c;
+  const cells = dayStrip({ from: { y: t.y, mo: t.mo, d: t.d }, days: 7, weekend: (y, mo, d) => onWeekend(wk, y, mo, d), holiday: (y, mo, d) => holidayOn(doc, y, mo, d, rg) });
+  r.week.replaceChildren(...cells.map((x, i) => { const f = el("div", "fd"), n = el("i", "cc " + x.kind + (i === 0 ? " today" : ""), String(x.d)); n.title = calCellTitle(x, p); f.append(el("small", "", i === 0 ? "Today" : WD3[x.dow]), n); return f; }));
+  const hs = cells.filter(x => x.kind === "holiday" || x.kind === "some");
+  r.wnote.textContent = hs.length ? hs.map(x => `${WD3[x.dow]} ${x.d} ${x.name}${x.kind === "some" ? " (some regions)" : ""}`).join(" \u00b7 ") : doc ? "No public holidays in the next 7 days." : "Public holidays for this country are not listed yet.";
 }
 /* the burger menu: the help lives here instead of on the page */
 {
