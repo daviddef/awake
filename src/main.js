@@ -1,24 +1,24 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=3ad6b959db";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=3ad6b959db";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=3ad6b959db";
-import { API_BASE, SEED_URL } from "./config.js?v=3ad6b959db";
-import { fetchHeadlines, ago } from "./news.js?v=3ad6b959db";
-import { greetingsText, greetingsFor } from "./greetings.js?v=3ad6b959db";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=3ad6b959db";
-import { parseAsk, splitList } from "./ask.js?v=3ad6b959db";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=3ad6b959db";
-import { buildIcs } from "./ics.js?v=3ad6b959db";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=3ad6b959db";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt } from "./profiles.js?v=3ad6b959db";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=3ad6b959db";
-import { saveLast, readLast } from "./last.js?v=3ad6b959db";
-import { sheetFor } from "./zonesheet.js?v=3ad6b959db";
-import { createMap } from "./map.js?v=3ad6b959db";
-import { pinPoint, nearestPlace } from "./geo.js?v=3ad6b959db";
-import { sunTimes } from "./sun.js?v=3ad6b959db";
-import { icon, moodOf } from "./icons.js?v=3ad6b959db";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=3ad6b959db";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=3ad6b959db";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=ff0de69703";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=ff0de69703";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone } from "./places.js?v=ff0de69703";
+import { API_BASE, SEED_URL } from "./config.js?v=ff0de69703";
+import { fetchHeadlines, ago } from "./news.js?v=ff0de69703";
+import { greetingsText, greetingsFor } from "./greetings.js?v=ff0de69703";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=ff0de69703";
+import { parseAsk, splitList } from "./ask.js?v=ff0de69703";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=ff0de69703";
+import { buildIcs } from "./ics.js?v=ff0de69703";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=ff0de69703";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt } from "./profiles.js?v=ff0de69703";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=ff0de69703";
+import { saveLast, readLast } from "./last.js?v=ff0de69703";
+import { sheetFor } from "./zonesheet.js?v=ff0de69703";
+import { createMap } from "./map.js?v=ff0de69703";
+import { pinPoint, nearestPlace } from "./geo.js?v=ff0de69703";
+import { sunTimes } from "./sun.js?v=ff0de69703";
+import { icon, moodOf } from "./icons.js?v=ff0de69703";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=ff0de69703";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=ff0de69703";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, SLOTS = 48;
@@ -255,16 +255,25 @@ function wireTracks(tracks, meet) {
   let grab = null;
   const at = clientX => { const r = tracks.getBoundingClientRect(); return Math.max(0, Math.min(SM.n - 1, Math.floor((clientX - r.left) / r.width * SM.n))); };   // a place among the shown hours
   const goTo = k => setSlot(SM.list[Math.max(0, Math.min(SM.n - 1, k))]);
+  // Touch: a drag on the timeline pans it (the browser scrolls the box sideways); only a TAP picks a start, and the blue frame itself
+  // is the handle for dragging the meeting. A mouse or pen still picks on press and drags, as before.
+  let tap = null;
   tracks.addEventListener("pointerdown", e => {
     if (e.target.closest(".rm")) return;
-    const onMeet = !!e.target.closest(".meet"), s = at(e.clientX);
+    const onMeet = !!e.target.closest(".meet");
+    if (e.pointerType === "touch" && !onMeet) { tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }; return; }
+    const s = at(e.clientX);
     grab = onMeet ? s - nearV(slotIndex()) : 0;
     tracks.setPointerCapture(e.pointerId);
     goTo(s - grab); e.preventDefault();
   });
   tracks.addEventListener("pointermove", e => { if (grab !== null) goTo(at(e.clientX) - grab); });
   const end = () => { grab = null; };
-  tracks.addEventListener("pointerup", end); tracks.addEventListener("pointercancel", end);
+  tracks.addEventListener("pointerup", e => {
+    if (tap && tap.id === e.pointerId && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 10 && performance.now() - tap.t < 600) goTo(at(e.clientX));
+    tap = null; end();
+  });
+  tracks.addEventListener("pointercancel", () => { tap = null; end(); });          // the browser took the gesture to scroll: nothing was picked
   meet.addEventListener("keydown", e => {
     const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[e.key];
     if (k) stepSlot(k * (e.shiftKey ? 2 : 1));

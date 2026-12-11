@@ -65,7 +65,7 @@ button{cursor:pointer}
 .who .lt b{font:600 15px var(--serif);color:var(--ink);font-variant-numeric:tabular-nums;margin-right:6px}
 .who .rm{position:absolute;right:0;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--muted);font-size:18px;line-height:1;padding:4px 6px;border-radius:8px}
 .who .rm:hover{background:var(--panel2);color:var(--ink)}
-.tracks{flex:1;position:relative;display:grid;grid-auto-rows:auto;row-gap:8px;cursor:pointer;touch-action:pan-y;--rh:50px}
+.tracks{flex:1;position:relative;display:grid;grid-auto-rows:auto;row-gap:8px;cursor:pointer;touch-action:pan-x pan-y;--rh:50px}
 .names{--rh:50px}
 .track{display:grid;grid-template-columns:repeat(48,minmax(0,1fr));border-radius:10px;overflow:hidden;background:var(--panel2);position:relative}
 .cell{position:relative;display:grid;place-items:center;font-size:11px;font-variant-numeric:tabular-nums;border-left:1px solid rgba(120,110,90,.12)}
@@ -856,3 +856,5 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
   .vp .vtm{flex:0 0 100%;text-align:center}
   .vp .vdt,.vp .vwx{flex:none}
 }
+/* touch: a larger grab area around the blue frame, since it is now the handle for moving the meeting */
+@media (pointer:coarse){.meet::before{content:"";position:absolute;inset:-8px -14px}}
