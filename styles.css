@@ -484,7 +484,7 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .track.every .cell.pick .rk{display:none}
 /* phones: brand and buttons on the first row, the meeting controls on the second */
 @media (max-width:640px){
-  .top .brand{order:1}.top .savebtn{order:2;margin-left:auto}.top #theme{order:3}.top .menuwrap{order:4}
+  .top .brand{order:1}.top .clocksbtn{order:2;margin-left:auto}.top .savebtn:not(.clocksbtn){order:2;margin-left:0}.top #theme{order:3}.top .menuwrap{order:4}
   .top .controls{order:5;flex:0 0 100%;justify-content:space-between;gap:6px 8px}
 }
 
@@ -957,3 +957,36 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .vgut .vc.newday{flex-direction:column;align-items:flex-start;justify-content:center;border-top:2px solid var(--accent)}
 .vgut .vc .vdayl{font-style:normal;font-weight:700;color:var(--accent)}
 .axis span.dayl{overflow:visible;white-space:nowrap;width:auto!important;z-index:1}
+
+/* the holidays line on each of the other places' cards in the place sheet */
+.tile .thol{margin:3px 0 0;font-size:11px;line-height:1.35;color:var(--muted);white-space:normal;overflow-wrap:anywhere}
+.tile .thol b{color:var(--ink);font-weight:700}
+.tile .thol.now b{color:var(--accent)}
+
+/* Flip clocks: black cards, white digits, a line across the middle and a notch on top, as on an old split-flap desk clock */
+.clk12{margin-left:auto;margin-right:6px;font-variant-numeric:tabular-nums;min-width:48px}
+.clocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;padding:6px 2px 4px}
+.fclock{padding:12px 12px 10px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);display:grid;gap:8px;min-width:0}
+.fhead{display:flex;align-items:center;gap:7px;min-width:0;font-size:15px}.fhead b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.fhead .mflag{flex:none}
+.fhead small.me{font-size:11px;font-weight:700;color:var(--accent)}
+.fsub{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fcards{display:flex;align-items:center;justify-content:center;gap:8px;--fs:52px}
+@media (max-width:520px){.fcards{--fs:60px}}
+.fsep{width:6px;height:calc(var(--fs) * .5);background:radial-gradient(circle,var(--muted) 38%,transparent 42%) 50% 25%/6px 50% no-repeat,radial-gradient(circle,var(--muted) 38%,transparent 42%) 50% 75%/6px 50% no-repeat;opacity:.7}
+.fcard{position:relative;width:calc(var(--fs) * 1.5);height:calc(var(--fs) * 1.45);border-radius:calc(var(--fs) * .1);background:#111;color:#f3f2ee;font:700 var(--fs)/1 "Helvetica Neue","Avenir Next",Arial,system-ui,sans-serif;font-variant-numeric:tabular-nums;perspective:calc(var(--fs) * 6);box-shadow:0 2px 0 #000,0 6px 12px -4px rgba(0,0,0,.55);user-select:none}
+.fcard .fh,.fcard .fl{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:#111}
+.fcard .up,.fcard .top{top:0;border-radius:calc(var(--fs) * .1) calc(var(--fs) * .1) 0 0;background:linear-gradient(#1c1c1c,#141414)}
+.fcard .dn,.fcard .bot{bottom:0;border-radius:0 0 calc(var(--fs) * .1) calc(var(--fs) * .1);background:linear-gradient(#0f0f0f,#161616)}
+.fcard b{position:absolute;left:0;right:0;height:200%;display:grid;place-items:center;font-weight:700;letter-spacing:-.02em}
+.fcard .up b,.fcard .top b{top:0}.fcard .dn b,.fcard .bot b{bottom:0}
+.fcard .fl{backface-visibility:hidden}
+.fcard .top{transform-origin:50% 100%;z-index:2}
+.fcard .bot{transform-origin:50% 0;transform:rotateX(90deg);z-index:2}
+.fcard.go .top{animation:flipTop .3s ease-in forwards}
+.fcard.go .bot{animation:flipBot .3s .3s ease-out forwards}
+@keyframes flipTop{to{transform:rotateX(-90deg)}}
+@keyframes flipBot{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
+.fcard::before{content:"";position:absolute;left:50%;top:-2px;width:calc(var(--fs) * .1);height:calc(var(--fs) * .09);margin-left:calc(var(--fs) * -.05);background:#f3f2ee;border-radius:0 0 2px 2px;z-index:4}
+.fcard::after{content:"";position:absolute;left:0;right:0;top:50%;height:calc(var(--fs) * .035);margin-top:calc(var(--fs) * -.0175);background:#000;box-shadow:0 1px 0 rgba(255,255,255,.07);z-index:4}
+.fcard .fam{position:absolute;left:calc(var(--fs) * .1);top:calc(var(--fs) * .06);font:700 calc(var(--fs) * .2)/1 "Helvetica Neue",Arial,sans-serif;font-style:normal;z-index:5;color:#f3f2ee}
+@media (prefers-reduced-motion:reduce){.fcard.go .top,.fcard.go .bot{animation:none}}

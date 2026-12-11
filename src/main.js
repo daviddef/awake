@@ -1,26 +1,27 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=3796d8f3d4";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=3796d8f3d4";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=3796d8f3d4";
-import { API_BASE, SEED_URL } from "./config.js?v=3796d8f3d4";
-import { fetchHeadlines, ago } from "./news.js?v=3796d8f3d4";
-import { greetingsText, greetingsFor } from "./greetings.js?v=3796d8f3d4";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=3796d8f3d4";
-import { parseAsk, splitList } from "./ask.js?v=3796d8f3d4";
-import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=3796d8f3d4";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=3796d8f3d4";
-import { loadLinks, holidayLinks } from "./links.js?v=3796d8f3d4";
-import { buildIcs } from "./ics.js?v=3796d8f3d4";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=3796d8f3d4";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, KIND_WORDS } from "./profiles.js?v=3796d8f3d4";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=3796d8f3d4";
-import { saveLast, readLast } from "./last.js?v=3796d8f3d4";
-import { sheetFor } from "./zonesheet.js?v=3796d8f3d4";
-import { createMap } from "./map.js?v=3796d8f3d4";
-import { pinPoint, nearestPlace } from "./geo.js?v=3796d8f3d4";
-import { sunTimes } from "./sun.js?v=3796d8f3d4";
-import { icon, moodOf } from "./icons.js?v=3796d8f3d4";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=3796d8f3d4";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=3796d8f3d4";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=d5c72783c6";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=d5c72783c6";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=d5c72783c6";
+import { API_BASE, SEED_URL } from "./config.js?v=d5c72783c6";
+import { fetchHeadlines, ago } from "./news.js?v=d5c72783c6";
+import { greetingsText, greetingsFor } from "./greetings.js?v=d5c72783c6";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=d5c72783c6";
+import { parseAsk, splitList } from "./ask.js?v=d5c72783c6";
+import { loadHolidays, holidayAt, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=d5c72783c6";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=d5c72783c6";
+import { loadLinks, holidayLinks } from "./links.js?v=d5c72783c6";
+import { buildIcs } from "./ics.js?v=d5c72783c6";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=d5c72783c6";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, KIND_WORDS } from "./profiles.js?v=d5c72783c6";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=d5c72783c6";
+import { saveLast, readLast } from "./last.js?v=d5c72783c6";
+import { sheetFor } from "./zonesheet.js?v=d5c72783c6";
+import { createMap } from "./map.js?v=d5c72783c6";
+import { pinPoint, nearestPlace } from "./geo.js?v=d5c72783c6";
+import { sunTimes } from "./sun.js?v=d5c72783c6";
+import { icon, moodOf } from "./icons.js?v=d5c72783c6";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=d5c72783c6";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=d5c72783c6";
+import { flipCard } from "./flip.js?v=d5c72783c6";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
@@ -727,6 +728,19 @@ document.addEventListener("pointermove", e => {
 });
 const endDrag = () => { if (!sheetDrag) return; sheetDrag = null; const dlg = $("sheet"); dlg.style.top = dlg.style.bottom = dlg.style.marginTop = ""; const st = $("sheet-body").querySelector(".rstrip.slide"); st && st.focus({ preventScroll: true }); };
 document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
+/** One small line for a place's holidays, for the card it has among the other places: a holiday on the meeting day, then the next two. Nothing when its country has no list. */
+function holidayLine(q, startMs) {
+  const doc = holDocs.get(ccOf(q)); if (!doc) return null;
+  const idx = state.places.indexOf(q), now = idx >= 0 ? holidayFor(idx, startMs) : null, rg = regionFor(q);
+  const nx = nextHolidays(doc, q.timeZone, startMs + 86400000, now ? 2 : 3, rg);
+  if (!now && !nx.length) return null;
+  const day = ds => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(Date.parse(ds + "T12:00:00Z"));
+  const n = el("p", "thol" + (now ? " now" : ""));
+  if (now) n.append(el("b", "", holWords(now) + ": "), document.createTextNode(now.name + (nx.length ? " \u00b7 " : "")));
+  else n.append(el("b", "", "Next: "));
+  n.append(document.createTextNode(nx.map(h => `${day(h.date)} ${h.name}${h.level === "m" ? " (most regions)" : ""}`).join(" \u00b7 ")));
+  return n;
+}
 function openSheet(i) {
   const p = state.places[i];
   if (!p || state.startMs == null) return;
@@ -809,7 +823,8 @@ function openSheet(i) {
   body.append(hero);
 
   const all = el("ul", "tiles");
-  all.append(...sh.others.map(r => { const t = tile(r, r.label, startMs); t.classList.add("who2"); return t; }));   // only the places that were added, not every common zone
+  const otherPlaces = state.places.filter(q => q !== p && q.timeZone !== tz);              // the same places, in the same order, as sh.others
+  all.append(...sh.others.map((r, k) => { const t = tile(r, r.label, startMs); t.classList.add("who2"); const hl = otherPlaces[k] && holidayLine(otherPlaces[k], startMs); if (hl) t.append(hl); return t; }));   // only the places that were added, not every common zone
   const key = el("p", "fine rkey");
   for (const t of [0, 1, 2, 3]) { const sw = el("span", "rki"), c = el("i", "rkd t" + t); sw.append(c, document.createTextNode(TIER_WORDS[t])); key.append(sw); }
   all.hidden = key.hidden = !sh.others.length; body.append(all, key);
@@ -1041,9 +1056,38 @@ $("copybtn").addEventListener("click", () => { const d = $("copydlg"); if (d.sho
 $("copy-close").addEventListener("click", () => $("copydlg").close());
 $("copydlg").addEventListener("click", e => { if (e.target === $("copydlg")) $("copydlg").close(); });
 /* the Save button: saved groups live in a popup instead of on the page */
+$("clocksbtn").addEventListener("click", () => openClocks());
 $("savebtn").addEventListener("click", () => { const d = $("groupsdlg"); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", ""); $("groupname").focus(); });
 $("groups-close").addEventListener("click", () => $("groupsdlg").close());
 $("groupsdlg").addEventListener("click", e => { if (e.target === $("groupsdlg")) $("groupsdlg").close(); });
+/* Flip clocks: the time right now in each place, on old-school flip cards (24-hour or 12-hour). Opened from the menu, so the board gives up no room. */
+let clocks12 = (() => { try { return localStorage.getItem("awake-clock12") === "1"; } catch { return false; } })(), clocksTimer = 0, clocksRows = [];
+const syncClk12 = () => { const b = $("clk12"); b.textContent = clocks12 ? "12h" : "24h"; b.setAttribute("aria-pressed", String(clocks12)); };
+function openClocks() {
+  const box = $("clocks"); box.replaceChildren(); clocksRows = [];
+  if (!state.places.length) { box.append(el("p", "fine", "Add a place and its clock appears here.")); }
+  state.places.forEach((p, idx) => {
+    const card = el("section", "fclock"), head = el("div", "fhead"), nm = el("b", "", p.name), sub = el("span", "fsub"), cards = el("div", "fcards");
+    const f = miniFlag(p); if (f) head.append(f);
+    head.append(nm); if (idx === 0 && state.me) head.append(el("small", "me", "me"));
+    const hh = flipCard(), mm = flipCard(), sep = el("span", "fsep");
+    cards.append(hh.el, sep, mm.el); card.append(head, cards, sub); box.append(card);
+    clocksRows.push({ p, idx, hh, mm, sub });
+  });
+  syncClk12(); tickClocks();
+  clearInterval(clocksTimer); clocksTimer = setInterval(tickClocks, 1000);
+  const d = $("clocksdlg"); if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
+}
+function tickClocks() {
+  const now = Date.now(), tz0 = anchor();
+  for (const r of clocksRows) {
+    const tz = r.p.timeZone, [H, M] = clock(tz, now).split(":").map(Number);
+    const h = clocks12 ? (H % 12 || 12) : H;
+    r.hh.set(String(h).padStart(2, "0"), clocks12 ? (H < 12 ? "am" : "pm") : ""); r.mm.set(String(M).padStart(2, "0"));
+    const sh = r.idx ? dayShift(tz, tz0, now) : 0;
+    r.sub.replaceChildren(document.createTextNode(`${zlabel(tz, cc(r.p), now)} \u00b7 ${fmtDay(tz, now)}`)); if (sh) r.sub.append(" ", dayChip(sh, true));
+  }
+}
 /* the burger menu: the help lives here instead of on the page */
 {
   const menu = $("menu"), burger = $("burger");
@@ -1052,6 +1096,11 @@ $("groupsdlg").addEventListener("click", e => { if (e.target === $("groupsdlg"))
   document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".menuwrap")) shut(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) { shut(); burger.focus(); } });
   $("m-zones").addEventListener("click", () => { shut(); const d = $("helpdlg"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); });
+  $("m-clocks").addEventListener("click", () => { shut(); openClocks(); });
+  $("clocks-close").addEventListener("click", () => $("clocksdlg").close());
+  $("clocksdlg").addEventListener("click", e => { if (e.target === $("clocksdlg")) $("clocksdlg").close(); });
+  $("clocksdlg").addEventListener("close", () => { clearInterval(clocksTimer); clocksTimer = 0; });
+  $("clk12").addEventListener("click", () => { clocks12 = !clocks12; try { localStorage.setItem("awake-clock12", clocks12 ? "1" : "0"); } catch { /* private window */ } if (clocksRows.length) tickClocks(); syncClk12(); });
   $("m-credits").addEventListener("click", () => { shut(); const d = $("creditsdlg"); if (d.showModal) d.showModal(); else d.setAttribute("open", ""); });
   $("credits-close").addEventListener("click", () => $("creditsdlg").close());
   $("creditsdlg").addEventListener("click", e => { if (e.target === $("creditsdlg")) $("creditsdlg").close(); });

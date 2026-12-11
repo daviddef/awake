@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="./styles.css?v=3796d8f3d4">
+<link rel="stylesheet" href="./styles.css?v=d5c72783c6">
 </head>
 <body>
 <header class="top">
@@ -22,12 +22,14 @@
       </label>
       <button id="copybtn" type="button" class="primary" aria-haspopup="dialog">Copy</button>
     </div>
+  <button id="clocksbtn" class="ghost savebtn clocksbtn" type="button" aria-haspopup="dialog" aria-label="Flip clocks: the time right now" title="Flip clocks: the time right now"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="1.6"/><rect x="13" y="5" width="8" height="14" rx="1.6"/><path d="M3 12h8M13 12h8"/></svg></button>
   <button id="savebtn" class="ghost savebtn" type="button" aria-haspopup="dialog" aria-label="Save this group of places" title="Save this group of places"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
   <button id="theme" class="ghost" type="button" aria-label="Switch light and dark">◐</button>
   <div class="menuwrap">
     <button id="burger" class="ghost" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav id="menu" class="menu" aria-label="Menu" hidden>
       <button id="m-zones" type="button" role="menuitem">What do EST, GMT and UTC+10 mean?</button>
+      <button id="m-clocks" type="button" role="menuitem">Flip clocks: the time right now</button>
       <button id="m-credits" type="button" role="menuitem">Credits and data sources</button>
     </nav>
   </div>
@@ -158,6 +160,17 @@
   </div>
 </dialog>
 
+<dialog id="clocksdlg" class="sheet" aria-labelledby="clocks-title">
+  <div class="sheet-card">
+    <header class="sheet-head">
+      <div class="sheet-id"><h2 id="clocks-title">Right now</h2></div>
+      <button id="clk12" type="button" class="ghost clk12" aria-pressed="false" title="Switch between 24-hour and 12-hour clocks">24h</button>
+      <button id="clocks-close" type="button" class="ghost" aria-label="Close">×</button>
+    </header>
+    <div id="clocks" class="clocks"></div>
+  </div>
+</dialog>
+
 <dialog id="creditsdlg" class="sheet" aria-labelledby="credits-title">
   <div class="sheet-card">
     <header class="sheet-head">
@@ -187,6 +200,6 @@
           async src="//gc.zgo.at/count.js"></script>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script type="module" src="./src/main.js?v=3796d8f3d4"></script>
+<script type="module" src="./src/main.js?v=d5c72783c6"></script>
 </body>
 </html>
