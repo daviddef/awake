@@ -34,6 +34,39 @@ export function searchSeed(seed, q, limit = 8) {
   }));
 }
 
+/* A country typed as a place ("India"). The Atlas answers with every place called India (a village in Moldova comes first), which is no use
+ * for planning, so a country name is also offered as its largest city in the bundled list, ahead of the namesakes, and says so. The bundled list
+ * ranks a few islands and regions by population, so those are passed over (the names are the ones found at the head of their country). */
+const NOT_A_CITY = /\b(island|islands|isla|islas|insel)\b|^(sicily|kyushu|luzon|great britain|sj[æa]lland|hispaniola|mindanao|panay|cebu|honsh[uū])$/i;
+const countryIndex = new WeakMap();
+function countriesOf(seed) {
+  if (countryIndex.has(seed)) return countryIndex.get(seed);
+  const byName = new Map(), zones = new Map();
+  let dn = null; try { dn = new Intl.DisplayNames(["en"], { type: "region" }); } catch { /* no region names in this browser */ }
+  if (dn) {
+    const codes = new Set(seed.map(p => p.country).filter(Boolean));
+    for (const code of codes) { let n = ""; try { n = dn.of(code) || ""; } catch { /* not a region code */ } if (n && n !== code) byName.set(fold(n), code); }
+  }
+  for (const p of seed) { if (!p.country) continue; if (!zones.has(p.country)) zones.set(p.country, new Set()); zones.get(p.country).add(p.timeZone); }
+  const idx = { byName, zones }; countryIndex.set(seed, idx); return idx;
+}
+/** The largest city of the country named by `q`, or null when `q` is not exactly a country's name. */
+export function countryPlace(seed, q) {
+  const f = fold(q); if (f.length < 4 || !seed || !seed.length) return null;
+  const { byName, zones } = countriesOf(seed), code = byName.get(f); if (!code) return null;
+  let best = null;
+  for (const p of seed) if (p.country === code && !NOT_A_CITY.test(p.name) && (!best || (p.size || 0) > (best.size || 0))) best = p;
+  if (!best) return null;
+  const out = Object.fromEntries(Object.entries(best).filter(([k]) => k[0] !== "_"));
+  return { ...out, match: "country", countryName: new Intl.DisplayNames(["en"], { type: "region" }).of(code), zonesInCountry: zones.get(code).size };
+}
+
+/** Put the country's own city first when the text names a country, and keep the namesakes after it. */
+function withCountry(seed, q, places) {
+  const c = countryPlace(seed, q); if (!c) return places;
+  return [c, ...places.filter(p => !(p.name === c.name && p.country === c.country && p.timeZone === c.timeZone))];
+}
+
 /** Ask the Atlas first; fall back to the bundled list. Returns { source, places, ambiguous, note }. */
 export async function findPlaces(q, { apiBase, seed, fetchImpl = fetch, timeoutMs = 3500, limit = 8 } = {}) {
   if (fold(q).length >= 3 && apiBase) {
@@ -45,13 +78,13 @@ export async function findPlaces(q, { apiBase, seed, fetchImpl = fetch, timeoutM
         const body = await res.json();
         if (Array.isArray(body.places)) {
           // A place with no zone (open sea) cannot be planned around, so it is not offered.
-          const places = body.places.filter(p => p.timeZone);
+          const places = withCountry(seed, q, body.places.filter(p => p.timeZone));
           return { source: "atlas", places, ambiguous: !!body.ambiguous, note: body.note || "" };
         }
       }
     } catch { /* offline, blocked or not deployed yet: use the bundled list */ }
   }
-  const places = searchSeed(seed || [], q, limit);
+  const places = withCountry(seed, q, searchSeed(seed || [], q, limit));
   const exact = places.filter(p => p.match === "name" || p.match === "other name");
   return { source: "sample", places, ambiguous: exact.length > 1, note: "" };
 }

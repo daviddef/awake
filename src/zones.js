@@ -84,12 +84,12 @@ export function windowScore(zones, startMs, durMin, bands = WORK_BANDS) {
 /** The best start times in the 24 hours from `dayStartMs`, on a half-hour grid.
  *  Ranked by the worst hour anyone faces, then by how many people are inside working hours; starts less than an hour apart are
  *  collapsed to the better one. `comfortable` is false when no start keeps everyone out of the night. */
-export function bestStarts(zones, dayStartMs, durMin, limit = 4, { bands = WORK_BANDS, conflicts = () => 0, notBefore = -Infinity, slots = 48 } = {}) {
+export function bestStarts(zones, dayStartMs, durMin, limit = 4, { bands = WORK_BANDS, conflicts = () => 0, notBefore = -Infinity, notAfter = Infinity, slots = 48 } = {}) {
   if (!zones.length) return [];
   const all = [];
   for (let i = 0; i < slots; i++) {                           // 48 half hours is a day; a board widened to more days passes more
     const startMs = dayStartMs + i * 30 * 60000;
-    if (startMs < notBefore) continue;                         // a start that has already gone by is not a "best time"
+    if (startMs < notBefore || startMs >= notAfter) continue;  // a start that has already gone by is not a "best time", nor one past the period asked about
     all.push({ i, startMs, ...windowScore(zones, startMs, durMin, bands), clashes: conflicts(startMs) });
   }
   // The worst hour anyone faces first; then how many routines (school run, dinner, bedtime) the call lands on; then who is in the good band.
@@ -99,6 +99,31 @@ export function bestStarts(zones, dayStartMs, durMin, limit = 4, { bands = WORK_
     if (out.some(o => Math.abs(o.i - c.i) < 2)) continue;
     out.push({ ...c, comfortable: c.worst <= 1 });
     if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/** The best starts as ranks, for the numbered squares. Starts that are exactly as good as each other share a rank, and every one of them is
+ *  returned: the same hour tomorrow is as good as it is today, so both are "1". A run of neighbouring half hours that are equally good counts once,
+ *  at its first half hour (the shaded stretch shows how long it lasts). Starts less than an hour apart are never both offered. Ranks are
+ *  1, 2, 3 with no gaps; `maxRank` stops there. `notBefore` and `notAfter` bound the period looked at. */
+export function rankedStarts(zones, dayStartMs, durMin, { bands = WORK_BANDS, conflicts = () => 0, notBefore = -Infinity, notAfter = Infinity, slots = 48, maxRank = 3 } = {}) {
+  if (!zones.length) return [];
+  const all = [];
+  for (let i = 0; i < slots; i++) {
+    const startMs = dayStartMs + i * 30 * 60000;
+    if (startMs < notBefore || startMs >= notAfter) continue;
+    all.push({ i, startMs, ...windowScore(zones, startMs, durMin, bands), clashes: conflicts(startMs) });
+  }
+  const key = c => `${c.worst}|${c.clashes}|${c.sum}`, byI = new Map(all.map(c => [c.i, c]));
+  const starts = all.filter(c => { const before = byI.get(c.i - 1); return !before || key(before) !== key(c); });
+  starts.sort((a, b) => a.worst - b.worst || a.clashes - b.clashes || a.sum - b.sum || a.i - b.i);
+  const out = []; let rank = 0, last = null;
+  for (const c of starts) {
+    if (out.some(o => Math.abs(o.i - c.i) < 2)) continue;
+    const k = key(c);
+    if (k !== last) { rank++; last = k; if (rank > maxRank) break; }
+    out.push({ ...c, rank, comfortable: c.worst <= 1 });
   }
   return out;
 }

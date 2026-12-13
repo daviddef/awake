@@ -1069,3 +1069,8 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .fclock .fd{gap:1px}.fclock .fd small{font-size:9px}
 .fclock .fd .cc{height:22px;font-size:12px;border-radius:5px}
 @media (max-width:335px){.fclock{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "cards" "sub" "week" "note"}.fclock .fcards{justify-content:center}}
+
+/* "Best 24h 3d 7d": how far ahead the numbered best times look */
+.bestin .bl{align-self:center;padding:0 3px 0 9px;font:600 11px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.viewbar .bestin{order:2}
+@media (max-width:560px){.bestin .bl{padding-left:6px}.bestin button{padding:4px 7px}}

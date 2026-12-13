@@ -120,14 +120,16 @@ export function parseAsk(text) {
   return { places, time: T.time, timeFor, day: D.day, durMin: L.durMin, replace: !now && !zone && places.length >= 2, now, zone };
 }
 
-/** A few places typed in one box, "montreal, senj, johannesburg" (commas, semicolons or lines): the names, or null for fewer than two.
+/** A few places typed in one box, "montreal, senj, johannesburg" (commas, semicolons or lines) or "montreal and india": the names, or null for fewer than two.
  *  Not a plan and not a claim about any name: each piece is looked up on its own afterwards, and a place that is itself written with
  *  a comma ("Washington, DC") is found first as a whole by the caller. */
 export function splitList(text) {
   const raw = String(text || "");
-  if (raw.length > 240 || !/[,;\n]/.test(raw)) return null;
+  if (raw.length > 240) return null;
+  const commas = /[,;\n]/.test(raw);
+  if (!commas && !/\s(?:and|&|\+)\s/i.test(raw)) return null;
   const seen = new Set(), out = [];
-  for (const piece of raw.split(/[,;\n]+/)) {
+  for (const piece of raw.split(commas ? /[,;\n]+/ : /\s+(?:and|&|\+)\s+/i)) {      // "montreal and india" is two places; with commas, only the commas split ("Antigua and Barbuda, Fiji")
     const n = piece.replace(/\s+/g, " ").trim(), k = n.toLowerCase();
     if (n.length < 2 || n.length > 60 || seen.has(k)) continue;
     seen.add(k); out.push(n);

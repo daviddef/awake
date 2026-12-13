@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="./styles.css?v=329ecda34b">
+<link rel="stylesheet" href="./styles.css?v=28bb7dd1ef">
 </head>
 <body>
 <header class="top">
@@ -79,6 +79,11 @@
         <button type="button" role="radio" data-m="all" aria-checked="false" title="Every half hour, even when someone is asleep">All</button>
         <button type="button" role="radio" data-m="ok" aria-checked="true" title="Hide the half hours when anyone is asleep, up very early or out late (before 07:00 or from 22:00 their time)">Reasonable</button>
         <button type="button" role="radio" data-m="kind" aria-checked="false" title="Reasonable, and also clear of school drop-off (07:30 to 09:00), pick-up (15:00 to 16:00), dinner (18:00 to 19:30), bedtime (18:45 to 19:45), and weekends and public holidays, wherever anyone is">Kind</button>
+      </div>
+      <div id="bestin" class="okmode bestin" role="radiogroup" aria-label="How far ahead to look for the best times"><span class="bl" aria-hidden="true">Best</span>
+        <button type="button" role="radio" data-p="24h" aria-checked="false" title="The best times in the next 24 hours">24h</button>
+        <button type="button" role="radio" data-p="3d" aria-checked="true" title="The best times in the next 3 days">3d</button>
+        <button type="button" role="radio" data-p="7d" aria-checked="false" title="The best times in the next 7 days">7d</button>
       </div>
       <button id="mapbtn" class="mapbtn" type="button" role="switch" aria-checked="false" aria-label="Show the map" title="Show or hide the map"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></button>
       <button id="nowbtn" type="button" class="ghost nowbtn" aria-pressed="true" aria-label="Live now" title="Put the meeting back at the present moment and keep it there"><svg viewBox="0 0 24 24" class="ic nic" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span class="nl">Live now</span></button>
@@ -212,6 +217,6 @@
           async src="//gc.zgo.at/count.js"></script>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script type="module" src="./src/main.js?v=329ecda34b"></script>
+<script type="module" src="./src/main.js?v=28bb7dd1ef"></script>
 </body>
 </html>

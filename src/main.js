@@ -1,34 +1,38 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, TIER_WORDS } from "./zones.js?v=329ecda34b";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=329ecda34b";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=329ecda34b";
-import { API_BASE, SEED_URL } from "./config.js?v=329ecda34b";
-import { fetchHeadlines, ago } from "./news.js?v=329ecda34b";
-import { greetingsText, greetingsFor } from "./greetings.js?v=329ecda34b";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=329ecda34b";
-import { parseAsk, splitList } from "./ask.js?v=329ecda34b";
-import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=329ecda34b";
-import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=329ecda34b";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=329ecda34b";
-import { loadLinks, holidayLinks } from "./links.js?v=329ecda34b";
-import { buildIcs } from "./ics.js?v=329ecda34b";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=329ecda34b";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=329ecda34b";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=329ecda34b";
-import { saveLast, readLast } from "./last.js?v=329ecda34b";
-import { sheetFor } from "./zonesheet.js?v=329ecda34b";
-import { createMap } from "./map.js?v=329ecda34b";
-import { pinPoint, nearestPlace } from "./geo.js?v=329ecda34b";
-import { sunTimes } from "./sun.js?v=329ecda34b";
-import { icon, moodOf } from "./icons.js?v=329ecda34b";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=329ecda34b";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=329ecda34b";
-import { flipCard } from "./flip.js?v=329ecda34b";
-import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=329ecda34b";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, rankedStarts, TIER_WORDS } from "./zones.js?v=28bb7dd1ef";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=28bb7dd1ef";
+import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=28bb7dd1ef";
+import { API_BASE, SEED_URL } from "./config.js?v=28bb7dd1ef";
+import { fetchHeadlines, ago } from "./news.js?v=28bb7dd1ef";
+import { greetingsText, greetingsFor } from "./greetings.js?v=28bb7dd1ef";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=28bb7dd1ef";
+import { parseAsk, splitList } from "./ask.js?v=28bb7dd1ef";
+import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=28bb7dd1ef";
+import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=28bb7dd1ef";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=28bb7dd1ef";
+import { loadLinks, holidayLinks } from "./links.js?v=28bb7dd1ef";
+import { buildIcs } from "./ics.js?v=28bb7dd1ef";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=28bb7dd1ef";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=28bb7dd1ef";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=28bb7dd1ef";
+import { saveLast, readLast } from "./last.js?v=28bb7dd1ef";
+import { sheetFor } from "./zonesheet.js?v=28bb7dd1ef";
+import { createMap } from "./map.js?v=28bb7dd1ef";
+import { pinPoint, nearestPlace } from "./geo.js?v=28bb7dd1ef";
+import { sunTimes } from "./sun.js?v=28bb7dd1ef";
+import { icon, moodOf } from "./icons.js?v=28bb7dd1ef";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=28bb7dd1ef";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=28bb7dd1ef";
+import { flipCard } from "./flip.js?v=28bb7dd1ef";
+import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=28bb7dd1ef";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
 /* The timeline opens three days wide (48 half hours a day), and can be widened a day at a time, up to two weeks: scroll to its right end or press the arrow there. */
-let SLOTS = DAY_SLOTS * (1 + DEFAULT_EXTRA), manualExtra = DEFAULT_EXTRA;
+/* How far ahead the table runs and the numbered best times look: the next 24 hours, 3 days or 7 days. It can still be widened a day at a time past that. */
+const PERIODS = { "24h": { ms: 24 * 3600000, extra: 0, words: "the next 24 hours" }, "3d": { ms: 72 * 3600000, extra: 2, words: "the next 3 days" }, "7d": { ms: 168 * 3600000, extra: 6, words: "the next 7 days" } };
+let bestPeriod = "3d"; try { const v = localStorage.getItem("awake-best"); if (PERIODS[v]) bestPeriod = v; } catch { /* private window */ }
+const baseExtra = () => PERIODS[bestPeriod].extra;
+let SLOTS = DAY_SLOTS * (1 + baseExtra()), manualExtra = baseExtra();
 const spanFor = () => { SLOTS = DAY_SLOTS * (1 + manualExtra); };
 /* How a place's time zone is named on the map and the timeline: its own name (AEST), or its offset from GMT or UTC (GMT+10). */
 let sunLock = true;                                     // the map's night follows the timeline; unlocked it stays at the real time now
@@ -465,11 +469,11 @@ function renderVBoard() {
     if (gapAt(i)) c.classList.add("gap"); if (isHour(ds, i) && SM.pos[i + 1] >= 0) c.classList.add("h1");
     c.title = `${clock(tz0, ds + (isHour(ds, i) ? i : i - 1) * STEP)} ${state.places[0].name}: ${VERDICT[t]}`; ev.append(c);
   }
-  const best = bestStarts(zs, ds, state.durMin, 12, bestOpts()).filter(b => SM.pos[b.i] >= 0).slice(0, 3);
-  best.forEach((b, r) => {
+  const best = rankedStarts(zs, ds, state.durMin, rankedOpts()).filter(b => SM.pos[b.i] >= 0);
+  best.forEach(b => {
     const sc = windowScore(zs, b.startMs, state.durMin, bands()), btn = el("button", "opt t" + sc.worst + " vopt"); btn.type = "button"; btn.dataset.start = String(b.startMs);
-    btn.append(el("b", "", String(r + 1)), el("span", "", clock(tz0, b.startMs)));
-    btn.title = `Option ${r + 1}: ${clock(tz0, b.startMs)} ${state.places[0].name} time. ${VERDICT[sc.worst]}`; btn.setAttribute("aria-label", btn.title);
+    btn.append(el("b", "", String(b.rank)), el("span", "", clock(tz0, b.startMs)));
+    btn.title = `Best ${b.rank}: ${fmtDay(tz0, b.startMs)} ${clock(tz0, b.startMs)} ${state.places[0].name} time. ${VERDICT[sc.worst]}`; btn.setAttribute("aria-label", btn.title);
     btn.style.top = ((SM.pos[b.i] + visCount(b.i, b.i + state.durMin / 30) / 2) * VROW) + "px";
     btn.addEventListener("pointerdown", e => e.stopPropagation());
     btn.addEventListener("click", e => { e.stopPropagation(); setSlot(b.i); centerMeetV(); });
@@ -554,6 +558,15 @@ function setFilter(mode) {
 }
 document.querySelectorAll("#okmode [data-m]").forEach(b => b.addEventListener("click", () => setFilter(b.dataset.m)));
 document.querySelectorAll("#okmode [data-m]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.m === filterMode)));
+/* "Best": how far ahead the table runs and the numbered best times look. The timeline is exactly that long (and can still be widened from its right end). */
+function setBestPeriod(p) {
+  if (!PERIODS[p]) return;
+  bestPeriod = p; try { localStorage.setItem("awake-best", p); } catch { /* private window */ }
+  document.querySelectorAll("#bestin [data-p]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.p === p)));
+  manualExtra = baseExtra(); keepScroll = false;
+  if (state.places.length && state.startMs != null) renderBoard();
+}
+document.querySelectorAll("#bestin [data-p]").forEach(b => { b.setAttribute("aria-checked", String(b.dataset.p === bestPeriod)); b.addEventListener("click", () => setBestPeriod(b.dataset.p)); });
 
 /** Move the meeting by k shown half hours (hidden ones are skipped). */
 const stepSlot = k => setSlot(SM.list[Math.max(0, Math.min(SM.n - 1, nearV(slotIndex()) + k))]);
@@ -992,7 +1005,11 @@ function skyIcon(m) {
 const VERDICT = ["Everyone in working hours", "Everyone awake; someone early or in the evening", "Someone is up very early or late", "Someone is asleep"];
 
 /** What ranks the starts: the day's bands. */
-const bestOpts = () => ({ bands: bands(), conflicts: () => 0, notBefore: Math.ceil(Date.now() / STEP) * STEP, slots: SLOTS });   // only starts from the next half hour on are offered as best times
+const bestOpts = () => {
+  const from = Math.ceil(Date.now() / STEP) * STEP;                  // only starts from the next half hour on are offered as best times
+  return { bands: bands(), conflicts: () => 0, notBefore: from, notAfter: Math.max(from, dayStart()) + PERIODS[bestPeriod].ms, slots: SLOTS };   // ... and only within the period chosen (counted from a later day when the board is on one)
+};
+const rankedOpts = () => ({ ...bestOpts(), maxRank: 3 });
 
 /** The "Everyone" row: each half hour coloured by how kind a meeting starting then is to the worst-placed person. The best starts are
  *  numbered 1, 2, 3 on the strip; the label says how the chosen time is for everyone, and one button jumps to the best time and then
@@ -1028,7 +1045,7 @@ function renderBest(ds) {
   const name = $("everyName"), track = $("everyTrack"); if (!name || !track) return;
   name.replaceChildren(); track.replaceChildren();
   const zs = zones(), tz0 = anchor(), opts = bestOpts();
-  const best = bestStarts(zs, ds, state.durMin, 12, opts).filter(b => SM.pos[b.i] >= 0).slice(0, 3);
+  const best = rankedStarts(zs, ds, state.durMin, { ...opts, maxRank: 3 }).filter(b => SM.pos[b.i] >= 0);
   track.style.gridTemplateColumns = `repeat(${SM.n},minmax(0,1fr))`;
   for (const i of SM.list) {
     const startMs = ds + i * STEP, t = hourTier(ds, i);
@@ -1039,8 +1056,8 @@ function renderBest(ds) {
   drawBands(track, ds, zs, tz0); drawDividers(track);
   const optBtn = (b, r, onTrack) => {
     const sc = windowScore(zs, b.startMs, state.durMin, bands()), on = b.startMs === state.startMs, btn = el("button", "opt t" + sc.worst + (on ? " on" : "") + (onTrack ? " mk" : "")); btn.type = "button";
-    btn.append(el("b", "", String(r + 1)), el("span", "", clock(tz0, b.startMs)));
-    btn.title = `Option ${r + 1}: ${clock(tz0, b.startMs)} ${state.places[0].name} time. ${VERDICT[sc.worst]}`;
+    btn.append(el("b", "", String(b.rank)), el("span", "", clock(tz0, b.startMs)));
+    btn.title = `Best ${b.rank}: ${fmtDay(tz0, b.startMs)} ${clock(tz0, b.startMs)} ${state.places[0].name} time. ${VERDICT[sc.worst]}`;
     btn.setAttribute("aria-label", btn.title); btn.setAttribute("aria-pressed", String(on));
     btn.addEventListener("pointerdown", e => e.stopPropagation());       // a click on it picks the start; it must not begin dragging the frame
     btn.addEventListener("click", e => { e.stopPropagation(); setSlot(b.i); centerMeet(); });
@@ -1327,6 +1344,7 @@ function renderResults(res, q) {
     const li = el("li"); li.setAttribute("role", "option"); li.id = "r" + i; li.setAttribute("aria-selected", String(i === 0));
     li.append(el("span", "nm", `${p.name}${p.country ? ", " + p.country : ""}`));
     const bits = [p.timeZone];
+    if (p.match === "country") bits.unshift(`${p.countryName}: its largest city${p.zonesInCountry > 1 ? ", one of several time zones" : ""}`);
     if (p.writtenAs) bits.push(`also written “${p.writtenAs}”`);
     if (typeof p.size === "string" && p.size) bits.push(p.size);
     li.append(el("span", "sub", bits.join(" · ")));
@@ -1449,6 +1467,7 @@ async function runAsk(a) {
   let nsText = "";
   found.forEach((r, i) => {
     if (!r.places[0]) notes.push(`Could not find "${nice(a.places[i])}" in the Record Atlas (that does not mean it does not exist).`);
+    else if (r.places[0].match === "country") notes.push(`${r.places[0].countryName} is a country: I used ${r.places[0].name}, its largest city${r.places[0].zonesInCountry > 1 ? " (it has several time zones, so search a city to pick another)" : ""}.`);
     else {                                                   // only a real namesake (the same name in another country) is worth saying
       const exact = r.places.filter(p => p.match === "name" || p.match === "other name");
       if (new Set(exact.map(p => p.country)).size > 1) shared.push(`${r.places[0].name}, ${r.places[0].country}`);
@@ -1544,7 +1563,7 @@ $("day").addEventListener("change", () => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec($("day").value);
   if (!m || !anchor()) return;
   const mins = minuteOfDay(anchor(), state.startMs);
-  state.live = false; syncLive(); manualExtra = DEFAULT_EXTRA;
+  state.live = false; syncLive(); manualExtra = baseExtra();
   state.startMs = zonedMidnight(anchor(), +m[1], +m[2], +m[3]) + mins * 60000;
   renderBoard();
 });
@@ -1692,7 +1711,7 @@ function syncLive() {
 }
 $("nowbtn").addEventListener("click", () => {
   if (state.live) return;
-  state.live = true; syncLive(); manualExtra = DEFAULT_EXTRA; chooseStart(); renderBoard();
+  state.live = true; syncLive(); manualExtra = baseExtra(); chooseStart(); renderBoard();
 });
 /* Scroll the timeline to its right end and it grows by a day, up to two weeks. (A render and the scrolling it causes are not the reader's doing, so they are ignored for a moment.) */
 document.querySelector(".scroller").addEventListener("scroll", e => {
