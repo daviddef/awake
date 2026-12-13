@@ -8,9 +8,38 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="./styles.css?v=28bb7dd1ef">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Figtree:wght@400..800&display=swap"></noscript>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer"></noscript>
+<link rel="stylesheet" href="./styles.css?v=46250560c5">
+<link rel="modulepreload" href="./src/advisories.js?v=46250560c5">
+<link rel="modulepreload" href="./src/ask.js?v=46250560c5">
+<link rel="modulepreload" href="./src/calstrip.js?v=46250560c5">
+<link rel="modulepreload" href="./src/config.js?v=46250560c5">
+<link rel="modulepreload" href="./src/flip.js?v=46250560c5">
+<link rel="modulepreload" href="./src/geo.js?v=46250560c5">
+<link rel="modulepreload" href="./src/greetings.js?v=46250560c5">
+<link rel="modulepreload" href="./src/groups.js?v=46250560c5">
+<link rel="modulepreload" href="./src/hints.js?v=46250560c5">
+<link rel="modulepreload" href="./src/holidays.js?v=46250560c5">
+<link rel="modulepreload" href="./src/icons.js?v=46250560c5">
+<link rel="modulepreload" href="./src/ics.js?v=46250560c5">
+<link rel="modulepreload" href="./src/last.js?v=46250560c5">
+<link rel="modulepreload" href="./src/links.js?v=46250560c5">
+<link rel="modulepreload" href="./src/map.js?v=46250560c5">
+<link rel="modulepreload" href="./src/news.js?v=46250560c5">
+<link rel="modulepreload" href="./src/places.js?v=46250560c5">
+<link rel="modulepreload" href="./src/profiles.js?v=46250560c5">
+<link rel="modulepreload" href="./src/regions.js?v=46250560c5">
+<link rel="modulepreload" href="./src/say.js?v=46250560c5">
+<link rel="modulepreload" href="./src/school.js?v=46250560c5">
+<link rel="modulepreload" href="./src/share.js?v=46250560c5">
+<link rel="modulepreload" href="./src/story.js?v=46250560c5">
+<link rel="modulepreload" href="./src/sun.js?v=46250560c5">
+<link rel="modulepreload" href="./src/weather.js?v=46250560c5">
+<link rel="modulepreload" href="./src/zones.js?v=46250560c5">
+<link rel="modulepreload" href="./src/zonesheet.js?v=46250560c5">
 </head>
 <body>
 <header class="top">
@@ -41,9 +70,9 @@
   <section id="stage" class="stage" aria-label="Where everyone is, and who is awake">
     <div id="map" class="map" hidden></div>
     <div class="finder glass" aria-label="Add a place">
-      <label for="q" class="sr">Add a place by any name</label>
+      <label for="q" class="sr">Add places by any name, or type a plan such as best time for Montreal and Brisbane</label>
       <div class="combo">
-        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Add places: Pazin, Brisbane, Harare…" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+        <textarea id="q" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Add places: Pazin, Brisbane, Harare…" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list"></textarea>
         <ul id="results" role="listbox" hidden></ul>
       </div>
       <p id="source" class="fine" aria-live="polite"></p>
@@ -81,8 +110,8 @@
         <button type="button" role="radio" data-m="kind" aria-checked="false" title="Reasonable, and also clear of school drop-off (07:30 to 09:00), pick-up (15:00 to 16:00), dinner (18:00 to 19:30), bedtime (18:45 to 19:45), and weekends and public holidays, wherever anyone is">Kind</button>
       </div>
       <div id="bestin" class="okmode bestin" role="radiogroup" aria-label="How far ahead to look for the best times"><span class="bl" aria-hidden="true">Best</span>
-        <button type="button" role="radio" data-p="24h" aria-checked="false" title="The best times in the next 24 hours">24h</button>
-        <button type="button" role="radio" data-p="3d" aria-checked="true" title="The best times in the next 3 days">3d</button>
+        <button type="button" role="radio" data-p="24h" aria-checked="true" title="The best times in the next 24 hours">24h</button>
+        <button type="button" role="radio" data-p="3d" aria-checked="false" title="The best times in the next 3 days">3d</button>
         <button type="button" role="radio" data-p="7d" aria-checked="false" title="The best times in the next 7 days">7d</button>
       </div>
       <button id="mapbtn" class="mapbtn" type="button" role="switch" aria-checked="false" aria-label="Show the map" title="Show or hide the map"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></button>
@@ -217,6 +246,6 @@
           async src="//gc.zgo.at/count.js"></script>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script type="module" src="./src/main.js?v=28bb7dd1ef"></script>
+<script type="module" src="./src/main.js?v=46250560c5"></script>
 </body>
 </html>

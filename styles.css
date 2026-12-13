@@ -439,8 +439,6 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .track.every .rk.top{width:24px;height:24px;font-size:12.5px}
 
 /* rotating example in the add box */
-#q::placeholder { transition: opacity .3s ease; }
-#q.hintout::placeholder { opacity: 0; }
 
 /* one hour earlier / later: arrows on the map's left and right edges */
 .edge{position:absolute;z-index:1100;top:50%;transform:translateY(-50%);width:34px;height:72px;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;
@@ -1074,3 +1072,15 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .bestin .bl{align-self:center;padding:0 3px 0 9px;font:600 11px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .viewbar .bestin{order:2}
 @media (max-width:560px){.bestin .bl{padding-left:6px}.bestin button{padding:4px 7px}}
+
+/* A row never cuts its date line: the time box keeps one fixed height (a tablet's native time input is taller than a desktop one), and the box that holds
+ * the time and date is never squeezed below its content. */
+.who .lt{overflow:visible;flex-shrink:0}
+.who .lt .lti{-webkit-appearance:none;appearance:none;height:20px;min-height:0;line-height:20px;box-sizing:border-box}
+.who .lt .ltx{max-width:100%}
+
+/* The search box is a box that wraps, two lines tall to begin with, not a one-line strip that cuts its text off */
+#q{display:block;box-sizing:border-box;resize:none;overflow:hidden;line-height:1.35;min-height:calc(2.7em + 24px);-webkit-appearance:none;appearance:none;white-space:pre-wrap;overflow-wrap:anywhere}
+.stage .finder #q{min-height:calc(2.7em + 20px)}
+/* On a phone the search sits above the map in the page, and its list of answers must lie over the map's buttons and the day arrows (they sit at 1200) */
+@media (max-width:640px){.stage.hasmap .finder{position:relative;z-index:1400}}

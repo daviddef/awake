@@ -1,36 +1,37 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, rankedStarts, TIER_WORDS } from "./zones.js?v=28bb7dd1ef";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=28bb7dd1ef";
-import { findPlaces, hereFromBrowser, expandSeed, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=28bb7dd1ef";
-import { API_BASE, SEED_URL } from "./config.js?v=28bb7dd1ef";
-import { fetchHeadlines, ago } from "./news.js?v=28bb7dd1ef";
-import { greetingsText, greetingsFor } from "./greetings.js?v=28bb7dd1ef";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=28bb7dd1ef";
-import { parseAsk, splitList } from "./ask.js?v=28bb7dd1ef";
-import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=28bb7dd1ef";
-import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=28bb7dd1ef";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=28bb7dd1ef";
-import { loadLinks, holidayLinks } from "./links.js?v=28bb7dd1ef";
-import { buildIcs } from "./ics.js?v=28bb7dd1ef";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=28bb7dd1ef";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=28bb7dd1ef";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=28bb7dd1ef";
-import { saveLast, readLast } from "./last.js?v=28bb7dd1ef";
-import { sheetFor } from "./zonesheet.js?v=28bb7dd1ef";
-import { createMap } from "./map.js?v=28bb7dd1ef";
-import { pinPoint, nearestPlace } from "./geo.js?v=28bb7dd1ef";
-import { sunTimes } from "./sun.js?v=28bb7dd1ef";
-import { icon, moodOf } from "./icons.js?v=28bb7dd1ef";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=28bb7dd1ef";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=28bb7dd1ef";
-import { flipCard } from "./flip.js?v=28bb7dd1ef";
-import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=28bb7dd1ef";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, rankedStarts, TIER_WORDS } from "./zones.js?v=46250560c5";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=46250560c5";
+import { findPlaces, hereFromBrowser, expandSeed, expandSeedRaw, foldSeedInChunks, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=46250560c5";
+import { API_BASE, SEED_URL } from "./config.js?v=46250560c5";
+import { fetchHeadlines, ago } from "./news.js?v=46250560c5";
+import { greetingsText, greetingsFor } from "./greetings.js?v=46250560c5";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=46250560c5";
+import { parseAsk, splitList } from "./ask.js?v=46250560c5";
+import { typeHints } from "./hints.js?v=46250560c5";
+import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=46250560c5";
+import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=46250560c5";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=46250560c5";
+import { loadLinks, holidayLinks } from "./links.js?v=46250560c5";
+import { buildIcs } from "./ics.js?v=46250560c5";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=46250560c5";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=46250560c5";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=46250560c5";
+import { saveLast, readLast } from "./last.js?v=46250560c5";
+import { sheetFor } from "./zonesheet.js?v=46250560c5";
+import { createMap } from "./map.js?v=46250560c5";
+import { pinPoint, nearestPlace } from "./geo.js?v=46250560c5";
+import { sunTimes } from "./sun.js?v=46250560c5";
+import { icon, moodOf } from "./icons.js?v=46250560c5";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=46250560c5";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=46250560c5";
+import { flipCard } from "./flip.js?v=46250560c5";
+import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=46250560c5";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
-/* The timeline opens three days wide (48 half hours a day), and can be widened a day at a time, up to two weeks: scroll to its right end or press the arrow there. */
+/* The timeline opens as wide as the Best period (24 hours unless the visitor picked 3 or 7 days; 48 half hours a day), and can be widened a day at a time, up to two weeks: scroll to its right end or press the arrow there. */
 /* How far ahead the table runs and the numbered best times look: the next 24 hours, 3 days or 7 days. It can still be widened a day at a time past that. */
 const PERIODS = { "24h": { ms: 24 * 3600000, extra: 0, words: "the next 24 hours" }, "3d": { ms: 72 * 3600000, extra: 2, words: "the next 3 days" }, "7d": { ms: 168 * 3600000, extra: 6, words: "the next 7 days" } };
-let bestPeriod = "3d"; try { const v = localStorage.getItem("awake-best"); if (PERIODS[v]) bestPeriod = v; } catch { /* private window */ }
+let bestPeriod = "24h"; try { const v = localStorage.getItem("awake-best"); if (PERIODS[v]) bestPeriod = v; } catch { /* private window */ }
 const baseExtra = () => PERIODS[bestPeriod].extra;
 let SLOTS = DAY_SLOTS * (1 + baseExtra()), manualExtra = baseExtra();
 const spanFor = () => { SLOTS = DAY_SLOTS * (1 + manualExtra); };
@@ -310,7 +311,7 @@ function renderBoard() {
   }
   const shown = i => SM.pos[i] >= 0, gapAt = i => i > 0 && shown(i) && !shown(i - 1) && SM.pos[i] > 0;
   const names = el("div", "names"), tracks = el("div", "tracks");
-  const rh = MAPPHONE.matches ? "68px" : "60px";            // a phone has room for a taller row, so the name, time and date lines never touch the edges
+  const rh = MAPPHONE.matches || TOUCHY.matches ? "70px" : "66px";            // a phone has room for a taller row, so the name, time and date lines never touch the edges
   names.style.setProperty("--rh", rh); tracks.style.setProperty("--rh", rh);
 
   const axis = el("div", "axis");
@@ -580,7 +581,7 @@ function setSlot(i) {
 /* ---------- the map (satellite, the sun's shadow, a pin per person) ---------- */
 let mapView = null;
 /* Phones: the map is hidden until asked for (the search box and the "now" card stay). Wide screens always show it. */
-const MAPPHONE = matchMedia("(max-width:640px)");
+const MAPPHONE = matchMedia("(max-width:640px)"), TOUCHY = matchMedia("(pointer:coarse)");   // a tablet is touched like a phone: its time box is taller, so its rows are too
 let mapShown = (() => { try { return localStorage.getItem("awake-map") === "1"; } catch { return false; } })();
 function syncMapShown() {
   const hide = !!mapView && MAPPHONE.matches && !mapShown;
@@ -1367,24 +1368,21 @@ function renderList(res, list, q) {
   ul.append(li); ul.hidden = false; $("q").setAttribute("aria-expanded", "true"); setSource("");
 }
 function closeResults() { $("results").hidden = true; $("q").setAttribute("aria-expanded", "false"); }
-function choose(i) { const p = picks[i]; if (!p) return; if (p.ask) { closeResults(); $("q").value = ""; runAsk(p.ask); return; } addPlace(p); $("q").value = ""; closeResults(); $("q").focus(); }
+function choose(i) { const p = picks[i]; if (!p) return; if (p.ask) { closeResults(); clearBox(); runAsk(p.ask); return; } addPlace(p); clearBox(); closeResults(); $("q").focus(); }
 function markActive() {
   [...$("results").children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
   const a = $("results").children[active]; if (a) $("q").setAttribute("aria-activedescendant", a.id);
 }
 /* The box hints at what it understands, one example at a time (still when motion is reduced). */
-const HINTS = ["Add places: Pazin, Brisbane, Harare…", "meet with someone in Montreal at 8pm", "best time for Montreal, Brisbane, Singapore", "call Pazin and Harare tomorrow at 9:30am for 30 min", "Zagreb, Nairobi, Lima"];
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  let h = 0;
-  setInterval(() => {
-    const q = $("q"); if (q.value || document.hidden) return;
-    q.classList.add("hintout");
-    setTimeout(() => { h = (h + 1) % HINTS.length; q.placeholder = HINTS[h]; q.classList.remove("hintout"); }, 350);
-  }, 4000);
-}
+/* The empty box types its examples out, letter by letter, one after another (still when motion is reduced, and while it has focus or text). */
+const qBox = $("q");
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) typeHints(t => { qBox.placeholder = t; }, { idle: () => !!qBox.value || document.hidden || document.activeElement === qBox });
+/** The box grows with what is typed (two lines at least, six at most) so a long plan wraps instead of running off the edge. */
+function fitBox() { qBox.style.height = "auto"; const h = Math.min(qBox.scrollHeight + 2, 168); qBox.style.height = h + "px"; qBox.style.overflowY = qBox.scrollHeight + 2 > 168 ? "auto" : "hidden"; }
+function clearBox() { qBox.value = ""; fitBox(); }
 let timer;
 $("q").addEventListener("input", () => {
-  clearTimeout(timer);
+  fitBox(); clearTimeout(timer);
   const q = $("q").value.trim();
   if (q.length < 2) { closeResults(); setSource(""); return; }
   const ask = parseAsk(q);
@@ -1397,6 +1395,7 @@ $("q").addEventListener("input", () => {
   }, 160);
 });
 $("q").addEventListener("keydown", e => {
+  if (e.key === "Enter") e.preventDefault();                  // the box wraps, but a line break is never typed: Enter picks
   if (e.key === "ArrowDown" && picks.length) { active = (active + 1) % picks.length; markActive(); e.preventDefault(); }
   else if (e.key === "ArrowUp" && picks.length) { active = (active - 1 + picks.length) % picks.length; markActive(); e.preventDefault(); }
   else if (e.key === "Enter" && active >= 0 && !$("results").hidden) { choose(active); e.preventDefault(); }
@@ -1758,12 +1757,21 @@ function load() {
 }
 // replaceState (our own writes) never fires hashchange; a pasted or edited link does, and is read as a new plan.
 window.addEventListener("hashchange", load);
-(async () => {
-  initMap();
-  try { seed = expandSeed(await (await fetch(SEED_URL)).json()); } catch { seed = []; }
-  load();
-  renderGroups();
-})();
+/* Start-up puts the page first. The board (with your own clock) is drawn straight away; the 3 MB list of places that the search falls back on,
+ * and that tells a place its country and position, is fetched once the page has painted, parsed in one go and its names folded a slice at a time
+ * behind the scenes, so the search box is usable immediately and never waits for it. */
+initMap();
+load();
+renderGroups();
+performance.mark("awake-board");
+async function loadSeed() {
+  try { seed = expandSeedRaw(await (await fetch(SEED_URL)).json()); } catch { seed = []; }
+  performance.mark("awake-seed");
+  for (const p of state.places) if (!p.country) tagZone(p);          // what needed the list (a country, a position) can now be filled in
+  if (state.places.length && state.startMs != null) renderBoard();
+  foldSeedInChunks(seed);                                            // the search index fills in behind, a slice at a time
+}
+if (window.requestIdleCallback) requestIdleCallback(() => loadSeed(), { timeout: 1500 }); else setTimeout(loadSeed, 400);
 
 /* ---------- the visit count: GoatCounter's public total (a number only, no cookies, nothing about anyone) ---------- */
 fetch("https://awake.goatcounter.com/counter/TOTAL.json").then(r => (r.ok ? r.json() : null)).then(j => {

@@ -71,14 +71,30 @@ export function dayShift(tz, anchorTz, ms) {
 }
 
 /** For a meeting [startMs, startMs+durMin): the worst tier anyone meets, sampled every 15 minutes, and the sum of worst-per-person. */
+/** How far a minute of the day (0..1439) is from the nearest working minute (tier 0), going round midnight: 0 inside working hours. */
+export function minutesFromWork(m, bands = WORK_BANDS) {
+  if (tierOfMinute(m, bands) === 0) return 0;
+  let d = Infinity;
+  for (const [a, b, t] of bands) {
+    if (t !== 0) continue;
+    const last = b - 1;
+    d = Math.min(d, m < a ? Math.min(a - m, m + 1440 - last) : Math.min(m - last, a + 1440 - m));
+  }
+  return d === Infinity ? 0 : d;
+}
+
+/** How a start looks to everyone in `zones` for the length of the meeting: `worst` is the worst band anyone lands in, `sum` adds up each
+ *  person's worst band, and `far` is how many minutes away from working hours the meeting sits, added up over every person and every quarter hour
+ *  (8:00 for someone is 60 minutes early at its start, 9pm for someone else is three hours past the end of their day). `far` is what tells
+ *  two starts apart when `worst` and `sum` are the same. */
 export function windowScore(zones, startMs, durMin, bands = WORK_BANDS) {
-  let worst = 0, sum = 0;
+  let worst = 0, sum = 0, far = 0;
   for (const tz of zones) {
     let w = 0;
-    for (let m = 0; m < durMin; m += 15) w = Math.max(w, tierAt(tz, startMs + m * 60000, bands));
+    for (let m = 0; m < durMin; m += 15) { const at = startMs + m * 60000; w = Math.max(w, tierAt(tz, at, bands)); far += minutesFromWork(minuteOfDay(tz, at), bands); }
     worst = Math.max(worst, w); sum += w;
   }
-  return { worst, sum };
+  return { worst, sum, far };
 }
 
 /** The best start times in the 24 hours from `dayStartMs`, on a half-hour grid.
@@ -92,8 +108,9 @@ export function bestStarts(zones, dayStartMs, durMin, limit = 4, { bands = WORK_
     if (startMs < notBefore || startMs >= notAfter) continue;  // a start that has already gone by is not a "best time", nor one past the period asked about
     all.push({ i, startMs, ...windowScore(zones, startMs, durMin, bands), clashes: conflicts(startMs) });
   }
-  // The worst hour anyone faces first; then how many routines (school run, dinner, bedtime) the call lands on; then who is in the good band.
-  all.sort((a, b) => a.worst - b.worst || a.clashes - b.clashes || a.sum - b.sum || a.i - b.i);
+  // The worst hour anyone faces first; then how many routines (school run, dinner, bedtime) the call lands on; then who is in the good band;
+  // then how far from working hours it sits; then the soonest.
+  all.sort((a, b) => a.worst - b.worst || a.clashes - b.clashes || a.sum - b.sum || a.far - b.far || a.i - b.i);
   const out = [];
   for (const c of all) {
     if (out.some(o => Math.abs(o.i - c.i) < 2)) continue;
@@ -103,7 +120,8 @@ export function bestStarts(zones, dayStartMs, durMin, limit = 4, { bands = WORK_
   return out;
 }
 
-/** The best starts as ranks, for the numbered squares. Starts that are exactly as good as each other share a rank, and every one of them is
+/** The best starts as ranks, for the numbered squares. Starts that are exactly as good as each other (the same bands, and the same distance from
+ *  working hours: the same hour on another day) share a rank, and every one of them is
  *  returned: the same hour tomorrow is as good as it is today, so both are "1". A run of neighbouring half hours that are equally good counts once,
  *  at its first half hour (the shaded stretch shows how long it lasts). Starts less than an hour apart are never both offered. Ranks are
  *  1, 2, 3 with no gaps; `maxRank` stops there. `notBefore` and `notAfter` bound the period looked at. */
@@ -115,9 +133,9 @@ export function rankedStarts(zones, dayStartMs, durMin, { bands = WORK_BANDS, co
     if (startMs < notBefore || startMs >= notAfter) continue;
     all.push({ i, startMs, ...windowScore(zones, startMs, durMin, bands), clashes: conflicts(startMs) });
   }
-  const key = c => `${c.worst}|${c.clashes}|${c.sum}`, byI = new Map(all.map(c => [c.i, c]));
+  const key = c => `${c.worst}|${c.clashes}|${c.sum}|${c.far}`, byI = new Map(all.map(c => [c.i, c]));
   const starts = all.filter(c => { const before = byI.get(c.i - 1); return !before || key(before) !== key(c); });
-  starts.sort((a, b) => a.worst - b.worst || a.clashes - b.clashes || a.sum - b.sum || a.i - b.i);
+  starts.sort((a, b) => a.worst - b.worst || a.clashes - b.clashes || a.sum - b.sum || a.far - b.far || a.i - b.i);
   const out = []; let rank = 0, last = null;
   for (const c of starts) {
     if (out.some(o => Math.abs(o.i - c.i) < 2)) continue;

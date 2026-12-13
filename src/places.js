@@ -13,6 +13,27 @@ export function expandSeed(doc) {
   }));
 }
 
+/** The same rows as expandSeed but without folding any names (cheap: one object per row), for the first moments, when the page must stay
+ *  responsive. Search still works on them (it folds a name when it has none folded), just more slowly, until foldSeedInChunks has caught up. */
+export function expandSeedRaw(doc) {
+  if (!doc || !Array.isArray(doc.rows)) return [];
+  return doc.rows.map(([name, country, z, lat, lon, size, otherNames]) => ({ name, country, lat, lon, size, otherNames: otherNames || [], timeZone: doc.zones[z] }));
+}
+
+/** Fold the names of a raw list a slice at a time, handing the thread back between slices, so typing is never held up behind it.
+ *  Resolves when every row is folded. `schedule` is how the next slice is queued. */
+export function foldSeedInChunks(seed, { chunk = 2500, schedule = fn => setTimeout(fn, 0) } = {}) {
+  return new Promise(resolve => {
+    let i = 0;
+    const slice = () => {
+      const end = Math.min(seed.length, i + chunk);
+      for (; i < end; i++) { const p = seed[i]; p._n = fold(p.name); p._o = (p.otherNames || []).map(fold); }
+      if (i < seed.length) schedule(slice); else resolve(seed);
+    };
+    slice();
+  });
+}
+
 /** Rank the bundled list: exact name, exact other name, prefix, then a word inside; larger places first within a tier. */
 export function searchSeed(seed, q, limit = 8) {
   const f = fold(q);
