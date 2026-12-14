@@ -1,30 +1,30 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, rankedStarts, TIER_WORDS } from "./zones.js?v=46250560c5";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=46250560c5";
-import { findPlaces, hereFromBrowser, expandSeed, expandSeedRaw, foldSeedInChunks, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=46250560c5";
-import { API_BASE, SEED_URL } from "./config.js?v=46250560c5";
-import { fetchHeadlines, ago } from "./news.js?v=46250560c5";
-import { greetingsText, greetingsFor } from "./greetings.js?v=46250560c5";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=46250560c5";
-import { parseAsk, splitList } from "./ask.js?v=46250560c5";
-import { typeHints } from "./hints.js?v=46250560c5";
-import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=46250560c5";
-import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=46250560c5";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=46250560c5";
-import { loadLinks, holidayLinks } from "./links.js?v=46250560c5";
-import { buildIcs } from "./ics.js?v=46250560c5";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=46250560c5";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=46250560c5";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=46250560c5";
-import { saveLast, readLast } from "./last.js?v=46250560c5";
-import { sheetFor } from "./zonesheet.js?v=46250560c5";
-import { createMap } from "./map.js?v=46250560c5";
-import { pinPoint, nearestPlace } from "./geo.js?v=46250560c5";
-import { sunTimes } from "./sun.js?v=46250560c5";
-import { icon, moodOf } from "./icons.js?v=46250560c5";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=46250560c5";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=46250560c5";
-import { flipCard } from "./flip.js?v=46250560c5";
-import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=46250560c5";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, rankedStarts, TIER_WORDS } from "./zones.js?v=d93e39b773";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=d93e39b773";
+import { findPlaces, hereFromBrowser, expandSeed, expandSeedRaw, foldSeedInChunks, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=d93e39b773";
+import { API_BASE, SEED_URL } from "./config.js?v=d93e39b773";
+import { fetchHeadlines, ago } from "./news.js?v=d93e39b773";
+import { greetingsText, greetingsFor } from "./greetings.js?v=d93e39b773";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=d93e39b773";
+import { parseAsk, splitList } from "./ask.js?v=d93e39b773";
+import { typeHints } from "./hints.js?v=d93e39b773";
+import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=d93e39b773";
+import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=d93e39b773";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=d93e39b773";
+import { loadLinks, holidayLinks } from "./links.js?v=d93e39b773";
+import { buildIcs } from "./ics.js?v=d93e39b773";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=d93e39b773";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=d93e39b773";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=d93e39b773";
+import { saveLast, readLast } from "./last.js?v=d93e39b773";
+import { sheetFor } from "./zonesheet.js?v=d93e39b773";
+import { createMap } from "./map.js?v=d93e39b773";
+import { pinPoint, nearestPlace } from "./geo.js?v=d93e39b773";
+import { sunTimes } from "./sun.js?v=d93e39b773";
+import { icon, moodOf } from "./icons.js?v=d93e39b773";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=d93e39b773";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=d93e39b773";
+import { flipCard } from "./flip.js?v=d93e39b773";
+import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=d93e39b773";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
@@ -89,12 +89,13 @@ function markOff(c, p, ms) {
   const r = offBounds(p, ms, STEP / 60000); if (!r) return;
   c.classList.add("off"); c.title = `Off bounds for Kind: ${OFF_WORDS[r] || KIND_WORDS[r]}`;
 }
+const MIN_SHOWN = 6;                                          // fewer half hours than this (3 hours) is a sliver, not a table
 function slotMap() {
   const all = Array.from({ length: SLOTS }, (_, i) => i);
   const ds = state.places.length && state.startMs != null ? dayStart() : 0, now = Date.now();
   let base = ds ? all.filter(i => ds + (i + 1) * STEP > now) : all;   // a half hour that is already over is not shown
   if (!base.length) base = all;                                       // a day wholly in the past is shown as it is
-  let list = base, none = false, relaxed = false, kindNone = false; const kindWhy = {};
+  let list = base, none = false, relaxed = false, kindNone = false, sparse = 0; const kindWhy = {};
   if (onlyOk && ds) {
     // The hardest hour anyone has at each half hour. If none is reasonable for everyone (3 or more places far apart), keep the least bad ones.
     const w = base.map(i => Math.max(...state.places.map(p => tierAt(p.timeZone, ds + i * STEP, bands())))), m = Math.min(...w), lim = Math.max(1, m);
@@ -106,8 +107,11 @@ function slotMap() {
       for (const i of base) for (const p of state.places) { const r = offBounds(p, ds + i * STEP, STEP / 60000); if (r === "weekend" || r === "holiday") (kindWhy[r] ||= new Set()).add(p.name); }
     }
   }
+  // A filter that leaves only a sliver of the period (a lone half hour stretched across the screen) says nothing about the look-ahead the viewer chose:
+  // show the whole period instead, with the good half hours still numbered, and say how few there are.
+  if (onlyOk && ds && !none && list.length < MIN_SHOWN && base.length > list.length) { sparse = list.length; list = base; }
   const pos = new Array(SLOTS).fill(-1); list.forEach((sl, k) => { pos[sl] = k; });
-  SM = { list, pos, n: list.length, on: onlyOk && !none, none: onlyOk && none, relaxed, kindNone, kindWhy };
+  SM = { list, pos, n: list.length, on: onlyOk && !none && !sparse, none: onlyOk && none, relaxed, kindNone, kindWhy, sparse };
   return SM;
 }
 const nearV = i => { if (SM.pos[i] >= 0) return SM.pos[i]; let b = 0, d = Infinity; SM.list.forEach((sl, k) => { const dd = Math.abs(sl - i); if (dd < d) { d = dd; b = k; } }); return b; };
@@ -298,8 +302,9 @@ function renderBoard() {
   }
   const movedNow = !!(moved && moved.key === dayKeyOf(state.startMs));
   const why = SM.kindWhy || {}, closed = closedOf(why);
-  $("oknote").hidden = !(SM.none || SM.relaxed || SM.kindNone || movedNow || (filterMode === "kind" && closed));
+  $("oknote").hidden = !(SM.none || SM.sparse || SM.relaxed || SM.kindNone || movedNow || (filterMode === "kind" && closed));
   $("oknote").textContent = SM.none ? "Someone is asleep at every hour, so every hour is shown."
+    : SM.sparse ? `Only ${SM.sparse === 1 ? "one half hour" : SM.sparse + " half hours"} in this period ${SM.sparse === 1 ? "is" : "are"} ${filterMode === "kind" ? "kind" : "reasonable"} for everyone, so every half hour is shown. The numbered squares mark the best.`
     : movedNow ? `Nothing is kind ${moved.why ? "(" + moved.why + ")" : "just then"}, so the board has moved on to ${fmtDay(anchorTz, state.startMs)}, the first day with hours that are.`
     : SM.kindNone ? `Kind has nothing to leave out: every reasonable hour is off bounds for someone (${closed || "school runs, dinner or bedtime"}). They are shown hatched; another day would be kinder.`
     : SM.relaxed ? "No hour is fully reasonable for everyone, so these are the least bad: someone is up very early or late."
