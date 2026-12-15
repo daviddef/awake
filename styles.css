@@ -1084,3 +1084,13 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .stage .finder #q{min-height:calc(2.7em + 20px)}
 /* On a phone the search sits above the map in the page, and its list of answers must lie over the map's buttons and the day arrows (they sit at 1200) */
 @media (max-width:640px){.stage.hasmap .finder{position:relative;z-index:1400}}
+
+/* why a start earned its number */
+.whycard{position:fixed;z-index:3000;width:max-content;max-width:min(330px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:11px 14px 12px;font:500 13px/1.4 var(--sans);pointer-events:none}
+.whycard .wh{font:700 13.5px/1.3 var(--sans);margin:0 0 7px}
+.whycard .wp{list-style:none;margin:0 0 7px;padding:0;display:grid;gap:3px}
+.whycard .wp li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}
+.whycard .wp .rkd{width:10px;height:10px;border-radius:3px;align-self:center}
+.whycard .wn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whycard .wc{font-variant-numeric:tabular-nums;color:var(--muted)}
+.whycard .wt{grid-column:2 / -1;color:var(--muted);font-size:12px}
+.whycard .wb{margin:5px 0 0;font-size:12.5px}

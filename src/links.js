@@ -4,7 +4,7 @@
 let doc = null, once = null;
 
 /** The link list, fetched once; the sheet reads it with holidayLinks() and shows nothing until it has arrived. */
-export function loadLinks({ url = "./data/holiday-links.json?v=d93e39b773", fetchImpl = fetch } = {}) {
+export function loadLinks({ url = "./data/holiday-links.json?v=b610207d04", fetchImpl = fetch } = {}) {
   if (!once) once = fetchImpl(url).then(r => (r.ok ? r.json() : null)).then(j => { doc = j && j.tad ? j : null; return doc; }).catch(() => null);
   return once;
 }

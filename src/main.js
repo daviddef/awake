@@ -1,30 +1,31 @@
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, rankedStarts, TIER_WORDS } from "./zones.js?v=d93e39b773";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=d93e39b773";
-import { findPlaces, hereFromBrowser, expandSeed, expandSeedRaw, foldSeedInChunks, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=d93e39b773";
-import { API_BASE, SEED_URL } from "./config.js?v=d93e39b773";
-import { fetchHeadlines, ago } from "./news.js?v=d93e39b773";
-import { greetingsText, greetingsFor } from "./greetings.js?v=d93e39b773";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=d93e39b773";
-import { parseAsk, splitList } from "./ask.js?v=d93e39b773";
-import { typeHints } from "./hints.js?v=d93e39b773";
-import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=d93e39b773";
-import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=d93e39b773";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=d93e39b773";
-import { loadLinks, holidayLinks } from "./links.js?v=d93e39b773";
-import { buildIcs } from "./ics.js?v=d93e39b773";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=d93e39b773";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=d93e39b773";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=d93e39b773";
-import { saveLast, readLast } from "./last.js?v=d93e39b773";
-import { sheetFor } from "./zonesheet.js?v=d93e39b773";
-import { createMap } from "./map.js?v=d93e39b773";
-import { pinPoint, nearestPlace } from "./geo.js?v=d93e39b773";
-import { sunTimes } from "./sun.js?v=d93e39b773";
-import { icon, moodOf } from "./icons.js?v=d93e39b773";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=d93e39b773";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=d93e39b773";
-import { flipCard } from "./flip.js?v=d93e39b773";
-import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=d93e39b773";
+import { whyRank } from "./why.js?v=b610207d04";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, rankedStarts, TIER_WORDS } from "./zones.js?v=b610207d04";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=b610207d04";
+import { findPlaces, hereFromBrowser, expandSeed, expandSeedRaw, foldSeedInChunks, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=b610207d04";
+import { API_BASE, SEED_URL } from "./config.js?v=b610207d04";
+import { fetchHeadlines, ago } from "./news.js?v=b610207d04";
+import { greetingsText, greetingsFor } from "./greetings.js?v=b610207d04";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=b610207d04";
+import { parseAsk, splitList } from "./ask.js?v=b610207d04";
+import { typeHints } from "./hints.js?v=b610207d04";
+import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=b610207d04";
+import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=b610207d04";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=b610207d04";
+import { loadLinks, holidayLinks } from "./links.js?v=b610207d04";
+import { buildIcs } from "./ics.js?v=b610207d04";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=b610207d04";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=b610207d04";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=b610207d04";
+import { saveLast, readLast } from "./last.js?v=b610207d04";
+import { sheetFor } from "./zonesheet.js?v=b610207d04";
+import { createMap } from "./map.js?v=b610207d04";
+import { pinPoint, nearestPlace } from "./geo.js?v=b610207d04";
+import { sunTimes } from "./sun.js?v=b610207d04";
+import { icon, moodOf } from "./icons.js?v=b610207d04";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=b610207d04";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=b610207d04";
+import { flipCard } from "./flip.js?v=b610207d04";
+import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=b610207d04";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
@@ -479,7 +480,7 @@ function renderVBoard() {
   best.forEach(b => {
     const sc = windowScore(zs, b.startMs, state.durMin, bands()), btn = el("button", "opt t" + sc.worst + " vopt"); btn.type = "button"; btn.dataset.start = String(b.startMs);
     btn.append(el("b", "", String(b.rank)), el("span", "", clock(tz0, b.startMs)));
-    btn.title = `Best ${b.rank}: ${fmtDay(tz0, b.startMs)} ${clock(tz0, b.startMs)} ${state.places[0].name} time. ${VERDICT[sc.worst]}`; btn.setAttribute("aria-label", btn.title);
+    attachWhy(btn, b, best);
     btn.style.top = ((SM.pos[b.i] + visCount(b.i, b.i + state.durMin / 30) / 2) * VROW) + "px";
     btn.addEventListener("pointerdown", e => e.stopPropagation());
     btn.addEventListener("click", e => { e.stopPropagation(); setSlot(b.i); centerMeetV(); });
@@ -1008,6 +1009,46 @@ function skyIcon(m) {
   if (m < 1200) return "sunset";
   return "moon";
 }
+/* ---------- why a start earned its number: a card on hover or focus (a tap on a touch screen, which also picks the start) ---------- */
+let whyEl = null, whyTimer = 0;
+function hideWhy() { clearTimeout(whyTimer); if (whyEl) { whyEl.remove(); whyEl = null; } }
+function whyContent(b, best) {
+  const zs = zones(), tz0 = anchor(), dur = state.durMin, endMs = b.startMs + dur * 60000;
+  const rows = state.places.map(p => ({ name: p.name, tz: p.timeZone, tier: windowScore([p.timeZone], b.startMs, dur, bands()).worst }));
+  const above = best.find(x => x.rank === b.rank - 1);
+  const prev = above && { ...above, outside: state.places.filter(p => windowScore([p.timeZone], above.startMs, dur, bands()).worst > 0).length };
+  const w = whyRank(b, prev, rows, { durMin: dur, tied: best.some(x => x !== b && x.rank === b.rank) });
+  const card = el("div", "whycard"); card.setAttribute("role", "tooltip");
+  card.append(el("div", "wh", `${w.headline}: ${fmtDay(tz0, b.startMs)}, ${clock(tz0, b.startMs)} to ${clock(tz0, endMs)} ${state.places[0].name} time`));
+  const ul = el("ul", "wp");
+  for (const r of rows) {
+    const li = el("li", "t" + r.tier), sh = dayShift(r.tz, tz0, b.startMs), dot = el("i", "rkd t" + r.tier);
+    li.append(dot, el("span", "wn", r.name), el("span", "wc", clock(r.tz, b.startMs) + (sh ? (sh > 0 ? " +" : " ") + sh + "d" : "")), el("span", "wt", TIER_WORDS[r.tier]));
+    ul.append(li);
+  }
+  card.append(ul);
+  for (const t of w.because) card.append(el("p", "wb", t));
+  return { card, text: `${w.headline}: ${clock(tz0, b.startMs)} ${state.places[0].name} time. ${w.because.join(" ")}` };
+}
+function showWhy(btn, b, best, hold) {
+  hideWhy();
+  const { card } = whyContent(b, best); document.body.append(card); whyEl = card;
+  const r = btn.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight, vw = document.documentElement.clientWidth;
+  const left = Math.max(12, Math.min(vw - cw - 12, r.left + r.width / 2 - cw / 2)), room = r.top - ch - 10;
+  card.style.left = left + "px"; card.style.top = (room >= 8 ? room : r.bottom + 10) + "px";
+  if (hold) whyTimer = setTimeout(hideWhy, hold);
+}
+function attachWhy(btn, b, best) {
+  const text = whyContent(b, best).text; btn.setAttribute("aria-label", text);
+  btn.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") showWhy(btn, b, best); });
+  btn.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hideWhy(); });
+  btn.addEventListener("focus", () => showWhy(btn, b, best)); btn.addEventListener("blur", hideWhy);
+  btn.addEventListener("click", e => { if (TOUCHY.matches || e.pointerType === "touch") showWhy(btn, b, best, 8000); });
+}
+document.addEventListener("pointerdown", e => { if (whyEl && !e.target.closest?.(".opt")) hideWhy(); }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideWhy(); });
+addEventListener("scroll", hideWhy, true);
+
 const VERDICT = ["Everyone in working hours", "Everyone awake; someone early or in the evening", "Someone is up very early or late", "Someone is asleep"];
 
 /** What ranks the starts: the day's bands. */
@@ -1063,8 +1104,7 @@ function renderBest(ds) {
   const optBtn = (b, r, onTrack) => {
     const sc = windowScore(zs, b.startMs, state.durMin, bands()), on = b.startMs === state.startMs, btn = el("button", "opt t" + sc.worst + (on ? " on" : "") + (onTrack ? " mk" : "")); btn.type = "button";
     btn.append(el("b", "", String(b.rank)), el("span", "", clock(tz0, b.startMs)));
-    btn.title = `Best ${b.rank}: ${fmtDay(tz0, b.startMs)} ${clock(tz0, b.startMs)} ${state.places[0].name} time. ${VERDICT[sc.worst]}`;
-    btn.setAttribute("aria-label", btn.title); btn.setAttribute("aria-pressed", String(on));
+    attachWhy(btn, b, best); btn.setAttribute("aria-pressed", String(on));
     btn.addEventListener("pointerdown", e => e.stopPropagation());       // a click on it picks the start; it must not begin dragging the frame
     btn.addEventListener("click", e => { e.stopPropagation(); setSlot(b.i); centerMeet(); });
     return btn;
