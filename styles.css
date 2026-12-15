@@ -1094,3 +1094,9 @@ dialog.sheet{width:min(720px,calc(100vw - 24px))}
 .whycard .wn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whycard .wc{font-variant-numeric:tabular-nums;color:var(--muted)}
 .whycard .wt{grid-column:2 / -1;color:var(--muted);font-size:12px}
 .whycard .wb{margin:5px 0 0;font-size:12.5px}
+
+/* the "new version available" pill */
+.updpill{position:fixed;z-index:3100;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:2px;background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.35);padding:3px 4px 3px 4px;font:600 13px var(--sans);max-width:calc(100vw - 24px)}
+.updpill button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:999px;padding:7px 12px}
+.updpill .updgo{color:var(--ink);background:var(--panel2)}.updpill .updgo:hover{background:var(--line)}
+.updpill .updx{color:var(--muted);padding:7px 10px}

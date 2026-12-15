@@ -1,6 +1,6 @@
 // Why a start earned its numbered square: plain sentences built from the same scores the ranking used (see zones.js windowScore / rankedStarts).
 // Pure functions, so they are tested without a page.
-import { TIER_WORDS } from "./zones.js?v=b610207d04";
+import { TIER_WORDS } from "./zones.js?v=1d9dc104aa";
 
 /** "2 h 15 min", "45 min", "0 min" */
 export function spanWords(min) {

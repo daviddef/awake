@@ -1,31 +1,32 @@
-import { whyRank } from "./why.js?v=b610207d04";
-import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, rankedStarts, TIER_WORDS } from "./zones.js?v=b610207d04";
-import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=b610207d04";
-import { findPlaces, hereFromBrowser, expandSeed, expandSeedRaw, foldSeedInChunks, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=b610207d04";
-import { API_BASE, SEED_URL } from "./config.js?v=b610207d04";
-import { fetchHeadlines, ago } from "./news.js?v=b610207d04";
-import { greetingsText, greetingsFor } from "./greetings.js?v=b610207d04";
-import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=b610207d04";
-import { parseAsk, splitList } from "./ask.js?v=b610207d04";
-import { typeHints } from "./hints.js?v=b610207d04";
-import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=b610207d04";
-import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=b610207d04";
-import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=b610207d04";
-import { loadLinks, holidayLinks } from "./links.js?v=b610207d04";
-import { buildIcs } from "./ics.js?v=b610207d04";
-import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=b610207d04";
-import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=b610207d04";
-import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=b610207d04";
-import { saveLast, readLast } from "./last.js?v=b610207d04";
-import { sheetFor } from "./zonesheet.js?v=b610207d04";
-import { createMap } from "./map.js?v=b610207d04";
-import { pinPoint, nearestPlace } from "./geo.js?v=b610207d04";
-import { sunTimes } from "./sun.js?v=b610207d04";
-import { icon, moodOf } from "./icons.js?v=b610207d04";
-import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=b610207d04";
-import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=b610207d04";
-import { flipCard } from "./flip.js?v=b610207d04";
-import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=b610207d04";
+import { whyRank } from "./why.js?v=1d9dc104aa";
+import { versionFromUrl, createUpdateWatcher } from "./update.js?v=1d9dc104aa";
+import { partsAt, zonedMidnight, tierAt, tierOfMinute, minuteOfDay, clock, zoneAbbr, dayShift, windowScore, bestStarts, rankedStarts, TIER_WORDS } from "./zones.js?v=1d9dc104aa";
+import { encode, decode, MAX_PLACES, DURATIONS } from "./share.js?v=1d9dc104aa";
+import { findPlaces, hereFromBrowser, expandSeed, expandSeedRaw, foldSeedInChunks, countryForZone, sureCountryForZone, anchorForZone } from "./places.js?v=1d9dc104aa";
+import { API_BASE, SEED_URL } from "./config.js?v=1d9dc104aa";
+import { fetchHeadlines, ago } from "./news.js?v=1d9dc104aa";
+import { greetingsText, greetingsFor } from "./greetings.js?v=1d9dc104aa";
+import { fetchWeather, weatherAt, weatherWords } from "./weather.js?v=1d9dc104aa";
+import { parseAsk, splitList } from "./ask.js?v=1d9dc104aa";
+import { typeHints } from "./hints.js?v=1d9dc104aa";
+import { loadHolidays, holidayAt, holidayOn, nextHolidays, LEVEL_WORDS } from "./holidays.js?v=1d9dc104aa";
+import { dayStrip, everyoneStrip, holidayList, weekendWords, weekGroups, dateKey } from "./calstrip.js?v=1d9dc104aa";
+import { loadRegions, regionOf, isElsewhere } from "./regions.js?v=1d9dc104aa";
+import { loadLinks, holidayLinks } from "./links.js?v=1d9dc104aa";
+import { buildIcs } from "./ics.js?v=1d9dc104aa";
+import { listGroups, saveGroup, deleteGroup } from "./groups.js?v=1d9dc104aa";
+import { MODES, DEFAULT_ROUTINES, DAY_MARKS, marksAt, skyAt, kindHits, onWeekend, weekendDays, KIND_WORDS } from "./profiles.js?v=1d9dc104aa";
+import { loadStory, rulersOf, summary, flagTimeline, svgDataUrl, yearsText, presentFlag, loadFlagDoc } from "./story.js?v=1d9dc104aa";
+import { saveLast, readLast } from "./last.js?v=1d9dc104aa";
+import { sheetFor } from "./zonesheet.js?v=1d9dc104aa";
+import { createMap } from "./map.js?v=1d9dc104aa";
+import { pinPoint, nearestPlace } from "./geo.js?v=1d9dc104aa";
+import { sunTimes } from "./sun.js?v=1d9dc104aa";
+import { icon, moodOf } from "./icons.js?v=1d9dc104aa";
+import { loadSchool, schoolAt, SCHOOL_WORDS } from "./school.js?v=1d9dc104aa";
+import { zoneNames, rangeText, dayText, relation, messageFor, narrativeFor, AMBIGUOUS, utcLabel } from "./say.js?v=1d9dc104aa";
+import { flipCard } from "./flip.js?v=1d9dc104aa";
+import { loadAdvisories, advisoryFor, daysSince, LEVEL_SHORT } from "./advisories.js?v=1d9dc104aa";
 
 const $ = id => document.getElementById(id);
 const STEP = 30 * 60000, DAY_SLOTS = 48, MAX_EXTRA = 13, DEFAULT_EXTRA = 2;
@@ -1825,3 +1826,22 @@ fetch("https://awake.goatcounter.com/counter/TOTAL.json").then(r => (r.ok ? r.js
   const t = `${n.toLocaleString("en-GB")} visit${n === 1 ? "" : "s"} so far`;
   $("visits").textContent = t + " (counted without cookies)"; $("visits2").textContent = t;
 }).catch(() => { /* offline or blocked: the count is only a courtesy */ });
+
+/* ---------- "new version available": a quiet pill when the published build is newer than the page that is open ---------- */
+function showUpdatePill() {
+  if ($("updpill")) return;
+  const pill = el("div", "updpill"); pill.id = "updpill"; pill.setAttribute("role", "status");
+  const go = el("button", "updgo", "New version available · Update"), later = el("button", "updx", "×");
+  go.type = later.type = "button"; later.setAttribute("aria-label", "Not now"); later.title = "Not now";
+  go.addEventListener("click", () => location.reload());
+  later.addEventListener("click", () => pill.remove());
+  pill.append(go, later); document.body.append(pill);
+}
+const updates = createUpdateWatcher({
+  current: versionFromUrl(import.meta.url),
+  fetchLatest: async () => { const r = await fetch("./version.json?t=" + Date.now(), { cache: "no-store" }); return r.ok ? (await r.json()).v : null; },
+  onNew: showUpdatePill,
+});
+setTimeout(() => updates.check({ force: true }), 15000);                     // soon after opening (a tab left open for days is the usual case, so also on return and on a timer)
+document.addEventListener("visibilitychange", () => { if (!document.hidden) updates.check(); });
+setInterval(() => updates.check(), 600000);

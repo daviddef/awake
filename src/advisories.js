@@ -5,7 +5,7 @@
 
 let doc = null, once = null;
 
-export function loadAdvisories({ url = "./data/advisories.json?v=b610207d04", fetchImpl = fetch } = {}) {
+export function loadAdvisories({ url = "./data/advisories.json?v=1d9dc104aa", fetchImpl = fetch } = {}) {
   if (!once) once = fetchImpl(url).then(r => (r.ok ? r.json() : null)).then(j => { doc = j && j.items ? j : null; return doc; }).catch(() => null);
   return once;
 }
